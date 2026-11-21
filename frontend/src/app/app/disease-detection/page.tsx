@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import api from "@/lib/api";
 import { useLanguage } from "@/lib/LanguageContext";
+import { translateDiseaseText } from "@/lib/diseaseTranslations";
 
 type Result = {
   status: "detected" | "healthy" | "uncertain" | "crop_mismatch";
@@ -46,7 +47,7 @@ const CROPS = [
 const normalizeCrop = (crop: string) => crop.trim();
 
 export default function DiseaseDetectionPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +69,7 @@ export default function DiseaseDetectionPage() {
     const objectUrl = URL.createObjectURL(selectedFile);
     setPreview(objectUrl);
   };
-
+  
   const selectCrop = (crop: string) => {
     setSelectedCrop(crop);
     setResult(null);
@@ -353,7 +354,7 @@ export default function DiseaseDetectionPage() {
             {/* Error */}
             {error && (
               <div className="mt-5 rounded-xl border border-[#ead8c5] bg-[#fffaf3] px-4 py-3 text-sm leading-5 text-[#775d3c]">
-                {error}
+                {translateDiseaseText(error, language)}
               </div>
             )}
 
@@ -481,7 +482,7 @@ function ResultCard({
   confidencePercent: number;
   onRetry: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   if (result.status === "uncertain") {
     return (
@@ -498,7 +499,7 @@ function ResultCard({
         </h2>
 
         <p className="mt-3 text-sm leading-6 text-[#697468]">
-          {result.message}
+          {translateDiseaseText(result.message, language)}
         </p>
 
         <RetryInstructions />
@@ -529,7 +530,7 @@ function ResultCard({
         </h2>
 
         <p className="mt-3 text-sm leading-6 text-[#697468]">
-          {result.message}
+          {translateDiseaseText(result.message, language)}
         </p>
 
         <div className="mt-5 rounded-xl bg-[#f8f9f6] px-4 py-3">
@@ -539,7 +540,7 @@ function ResultCard({
             </span>
 
             <span className="font-medium text-[#344333]">
-              {result.crop}
+              {translateDiseaseText(result.crop, language)}
             </span>
           </div>
 
@@ -550,7 +551,7 @@ function ResultCard({
               </span>
 
               <span className="font-medium text-[#344333]">
-                {result.predicted_crop}
+                {translateDiseaseText(result.predicted_crop, language)}
               </span>
             </div>
           )}
@@ -590,15 +591,15 @@ function ResultCard({
 
       <h2 className="mt-1 text-xl font-semibold text-[#344333]">
         {healthy
-          ? `${result.crop} ${t("disease.looks_healthy")}`
-          : result.predicted_disease}
+          ? `${translateDiseaseText(result.crop, language)} ${t("disease.looks_healthy")}`
+          : translateDiseaseText(result.predicted_disease, language)}
       </h2>
 
-      <p className="mt-3 text-sm leading-6 text-[#697468]">
+      {/* <p className="mt-3 text-sm leading-6 text-[#697468]">
         {healthy
           ? t("disease.healthy_message")
-          : result.message}
-      </p>
+          : translateDiseaseText(result.message, language)}
+      </p> */}
 
       {/* Confidence */}
       <div className="mt-5 rounded-xl bg-[#f7f9f5] px-4 py-3">
@@ -635,7 +636,7 @@ function ResultCard({
           </SectionTitle>
 
           <p className="mt-2 text-sm leading-6 text-[#5f695d]">
-            {result.description}
+            {translateDiseaseText(result.description, language)}
           </p>
         </section>
       )}
@@ -649,7 +650,7 @@ function ResultCard({
               {t("disease.signs")}
             </SectionTitle>
 
-            <BulletList items={result.symptoms} />
+            <BulletList items={result.symptoms} language={language} />
           </section>
         )}
 
@@ -668,6 +669,7 @@ function ResultCard({
                 ...(result.causes || []),
                 ...(result.favourable_conditions || []),
               ]}
+              language={language}
             />
           </section>
         )}
@@ -691,7 +693,7 @@ function ResultCard({
                     {index + 1}
                   </span>
 
-                  <span>{action}</span>
+                  <span>{translateDiseaseText(action, language)}</span>
                 </li>
               ))}
             </ol>
@@ -707,7 +709,7 @@ function ResultCard({
               {t("disease.prevention")}
             </SectionTitle>
 
-            <BulletList items={result.prevention} />
+            <BulletList items={result.prevention} language={language} />
           </section>
         )}
 
@@ -726,11 +728,11 @@ function ResultCard({
           <div className="mt-4 rounded-xl bg-[#f7f9f5] px-4 py-3">
 
             <p className="text-sm font-medium text-[#40513e]">
-              {result.source.title}
+              {translateDiseaseText(result.source.title, language)}
             </p>
 
             <p className="mt-1 text-xs text-[#707a6e]">
-              {result.source.organization}
+              {translateDiseaseText(result.source.organization, language)}
             </p>
 
             {result.source.url && (
@@ -781,7 +783,13 @@ function RetryInstructions() {
   );
 }
 
-function BulletList({ items }: { items: string[] }) {
+function BulletList({
+  items,
+  language,
+}: {
+  items: string[];
+  language: string;
+}) {
   return (
     <ul className="mt-2 space-y-2">
       {items.map((item, index) => (
@@ -790,7 +798,7 @@ function BulletList({ items }: { items: string[] }) {
           className="flex gap-2 text-sm leading-6 text-[#5f695d]"
         >
           <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#78966e]" />
-          <span>{item}</span>
+          <span>{translateDiseaseText(item, language)}</span>
         </li>
       ))}
     </ul>

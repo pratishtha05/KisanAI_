@@ -13,8 +13,20 @@ import {
   CloudRain,
   RefreshCw,
   Ban,
+  History,
 } from "lucide-react";
 import api from "@/lib/api";
+import { useLanguage } from "@/lib/LanguageContext";
+import {
+  translateBackendText,
+  translateCropStage,
+  translateCropName,
+  translateSoilType,
+  translateIrrigation,
+  type IrrigationLanguage,
+  type IrrigationTranslationKey,
+} from "@/lib/irrigationTranslations";
+
 
 type Farm = {
   id: number;
@@ -27,11 +39,11 @@ type Farm = {
 };
 
 type Recommendation = {
-  decision: string; // IRRIGATE_TODAY | WAIT | NOT_NEEDED | INSUFFICIENT_DATA
+  decision: string;
   decision_label: string;
   urgency?: string;
   stage: string | null;
-  stage_priority: string; // "high" | "normal"
+  stage_priority: string;
   stage_message: string;
   recommended_date: string | null;
   next_check_date?: string | null;
@@ -62,20 +74,38 @@ type IrrigationData = {
   disclaimer: string;
 };
 
+type IrrigationRecord = {
+  date: string;
+};
+
 export default function IrrigationPage() {
+  const { language } = useLanguage();
+  const currentLanguage = language as IrrigationLanguage;
+
+  const it = (key: IrrigationTranslationKey) =>
+    translateIrrigation(key, currentLanguage);
+
+  const bt = (text: string | null | undefined) =>
+    translateBackendText(text, currentLanguage);
+
+  const stageText = (stage: string | null | undefined) =>
+    translateCropStage(stage, currentLanguage);
+
   const [farm, setFarm] = useState<Farm | null>(null);
   const [data, setData] = useState<IrrigationData | null>(null);
 
   const [loading, setLoading] = useState(true);
-  // Blocking error: nothing to show at all.
   const [error, setError] = useState<string | null>(null);
-  // Non-blocking error: keep showing the last good advice.
   const [actionError, setActionError] = useState<string | null>(null);
   const [noFarm, setNoFarm] = useState(false);
 
   const [soilFeedback, setSoilFeedback] = useState<string | null>(null);
   const [logging, setLogging] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [irrigationHistory, setIrrigationHistory] = useState<
+    IrrigationRecord[]
+  >([]);
 
   const fetchRecommendation = async (
     farmData: Farm,
@@ -85,6 +115,7 @@ export default function IrrigationPage() {
       const response = await api.get(`/irrigation/${farmData.id}`, {
         params: feedback ? { soil_feedback: feedback } : undefined,
       });
+
       setData(response.data);
       setError(null);
       setActionError(null);
@@ -96,9 +127,11 @@ export default function IrrigationPage() {
         err.response?.data,
         err
       );
+
       const detail =
-        err.response?.data?.detail || "Unable to load irrigation recommendation.";
-      // Keep previous advice on screen if we have it.
+        err.response?.data?.detail ||
+        "Unable to load irrigation recommendation.";
+
       setActionError(detail);
       setError(detail);
       return false;
@@ -124,7 +157,10 @@ export default function IrrigationPage() {
         await fetchRecommendation(selectedFarm);
       } catch (err: any) {
         console.error("Irrigation loading error:", err);
-        setError(err.response?.data?.detail || "Unable to load farm information.");
+        setError(
+          err.response?.data?.detail ||
+            "Unable to load farm information."
+        );
       } finally {
         setLoading(false);
       }
@@ -133,17 +169,63 @@ export default function IrrigationPage() {
     fetchFarm();
   }, []);
 
+  // Load locally stored irrigation history for the selected farm.
+  // If no local history exists, seed it with the latest date
+  // already available in the database.
+  useEffect(() => {
+    if (!farm || !data) return;
+
+    const key = `irrigation_history_${farm.id}`;
+
+    try {
+      const stored = localStorage.getItem(key);
+
+      if (stored) {
+        const parsed: IrrigationRecord[] = JSON.parse(stored);
+
+        if (Array.isArray(parsed)) {
+          setIrrigationHistory(parsed);
+          return;
+        }
+      }
+
+      const initialHistory: IrrigationRecord[] =
+        data.last_irrigation_date
+          ? [{ date: data.last_irrigation_date }]
+          : [];
+
+      setIrrigationHistory(initialHistory);
+
+      if (initialHistory.length > 0) {
+        localStorage.setItem(
+          key,
+          JSON.stringify(initialHistory)
+        );
+      }
+    } catch (err) {
+      console.error("Unable to load irrigation history:", err);
+      setIrrigationHistory([]);
+    }
+  }, [farm?.id, data?.last_irrigation_date]);
+
   const handleSoilFeedback = async (feedback: string) => {
     if (!farm) return;
+
     const previous = soilFeedback;
     setSoilFeedback(feedback);
     setRefreshing(true);
+
     const ok = await fetchRecommendation(farm, feedback);
-    if (!ok) setSoilFeedback(previous); // do not show a selection that was not applied
+
+    if (!ok) {
+      setSoilFeedback(previous);
+    }
+
     setRefreshing(false);
   };
 
   const handleIrrigatedToday = async () => {
+    if (!farm || hasIrrigatedToday) return;
     if (!farm) return;
 
     try {
@@ -151,25 +233,92 @@ export default function IrrigationPage() {
       setActionError(null);
 
       await api.post(`/irrigation/${farm.id}/log`);
-      // Fresh irrigation: soil feedback from before no longer applies.
+
+      const today = getLocalDateString();
+      
+      const updatedHistory = [
+        { date: today },
+        ...irrigationHistory.filter((record) => record.date !== today),
+      ];
+
+      setIrrigationHistory(updatedHistory);
+
+      try {
+        localStorage.setItem(
+          `irrigation_history_${farm.id}`,
+          JSON.stringify(updatedHistory)
+        );
+      } catch (storageError) {
+        console.error(
+          "Unable to save local irrigation history:",
+          storageError
+        );
+        setActionError(
+          "Irrigation was recorded, but local history could not be saved on this device."
+        );
+      }
+
       setSoilFeedback(null);
       await fetchRecommendation(farm, null);
     } catch (err: any) {
-      console.error("Failed to log irrigation:", err.response?.data, err);
-      setActionError(err.response?.data?.detail || "Failed to record irrigation.");
+      console.error(
+        "Failed to log irrigation:",
+        err.response?.data,
+        err
+      );
+
+      setActionError(
+        err.response?.data?.detail ||
+          "Failed to record irrigation."
+      );
     } finally {
       setLogging(false);
     }
   };
 
-  const formatDate = (dateString: string | null | undefined) => {
-    if (!dateString) return "Not available";
-    const [year, month, day] = dateString.slice(0, 10).split("-").map(Number);
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(year, month - 1, day));
+  const getLocalDateString = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+  const hasIrrigatedToday = Boolean(
+    data?.last_irrigation_date?.slice(0, 10) === getLocalDateString() ||
+    irrigationHistory.some(
+      (record) => record.date?.slice(0, 10) === getLocalDateString()
+    )
+  );
+  const formatDate = (
+    dateString: string | null | undefined
+  ) => {
+    if (!dateString) return it("notAvailable");
+
+    const [year, month, day] = dateString
+      .slice(0, 10)
+      .split("-")
+      .map(Number);
+
+    const monthNames: Record<IrrigationLanguage, string[]> = {
+      en: [
+        "January", "February", "March", "April",
+        "May", "June", "July", "August",
+        "September", "October", "November", "December",
+      ],
+      hi: [
+        "जनवरी", "फ़रवरी", "मार्च", "अप्रैल",
+        "मई", "जून", "जुलाई", "अगस्त",
+        "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर",
+      ],
+      pa: [
+        "ਜਨਵਰੀ", "ਫ਼ਰਵਰੀ", "ਮਾਰਚ", "ਅਪ੍ਰੈਲ",
+        "ਮਈ", "ਜੂਨ", "ਜੁਲਾਈ", "ਅਗਸਤ",
+        "ਸਤੰਬਰ", "ਅਕਤੂਬਰ", "ਨਵੰਬਰ", "ਦਸੰਬਰ",
+      ],
+    };
+
+    return `${day} ${monthNames[currentLanguage][month - 1]} ${year}`;
   };
 
   const getDecisionStyles = (decision: string) => {
@@ -180,19 +329,22 @@ export default function IrrigationPage() {
           icon: "text-green-600",
           badge: "bg-green-100 text-green-800",
         };
+
       case "WAIT":
         return {
           card: "bg-amber-50 border-amber-200",
           icon: "text-amber-600",
           badge: "bg-amber-100 text-amber-800",
         };
+
       case "INSUFFICIENT_DATA":
         return {
           card: "bg-red-50 border-red-100",
           icon: "text-red-500",
           badge: "bg-red-100 text-red-700",
         };
-      default: // NOT_NEEDED
+
+      default:
         return {
           card: "bg-gray-50 border-gray-200",
           icon: "text-gray-500",
@@ -205,9 +357,12 @@ export default function IrrigationPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-6">
         <div className="text-center">
-          <Droplets className="mx-auto mb-3 text-green-600" size={36} />
+          <Droplets
+            className="mx-auto mb-3 text-green-600"
+            size={36}
+          />
           <p className="text-sm text-gray-500">
-            Preparing your irrigation recommendation...
+            {it("preparing")}
           </p>
         </div>
       </div>
@@ -218,30 +373,37 @@ export default function IrrigationPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-6">
         <Card className="max-w-md p-6 text-center">
-          <Sprout className="mx-auto mb-3 text-green-600" size={32} />
-          <h2 className="font-semibold text-gray-900">No farm added</h2>
+          <Sprout
+            className="mx-auto mb-3 text-green-600"
+            size={32}
+          />
+          <h2 className="font-semibold text-gray-900">
+            {it("noFarm")}
+          </h2>
           <p className="text-sm text-gray-500 mt-2">
-            Add your farm details first to receive an irrigation recommendation.
+            {it("addFarm")}
           </p>
         </Card>
       </div>
     );
   }
 
-  // Only block the whole page when there is nothing to show.
   if (!data || !farm) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-6">
         <Card className="max-w-lg p-6 text-center border-red-100">
-          <AlertTriangle className="mx-auto mb-3 text-red-500" size={32} />
+          <AlertTriangle
+            className="mx-auto mb-3 text-red-500"
+            size={32}
+          />
           <h2 className="font-semibold text-gray-900">
-            Unable to load irrigation advice
+            {it("unableToLoad")}
           </h2>
           <p className="text-sm text-red-600 mt-3">
-            {error || "Unable to generate irrigation recommendation."}
+            {bt(error || "Unable to generate irrigation recommendation.")}
           </p>
           <p className="text-sm text-gray-500 mt-3">
-            Make sure your farm has crop, soil type and location information.
+            {it("farmDescription")}
           </p>
         </Card>
       </div>
@@ -254,22 +416,25 @@ export default function IrrigationPage() {
   const isDueToday = rec.decision === "IRRIGATE_TODAY";
   const isCritical = rec.stage_priority === "high";
   const isNotNeeded = rec.decision === "NOT_NEEDED";
+
   const showIrrigatedButton =
-    rec.show_irrigated_button ?? rec.decision === "IRRIGATE_TODAY";
+    rec.show_irrigated_button ??
+    rec.decision === "IRRIGATE_TODAY";
 
   const nextIrrigationText = isDueToday
-    ? "Today"
+    ? it("today")
     : isNotNeeded
-    ? "No irrigation needed"
+    ? it("noIrrigationNeeded")
     : rec.recommended_date
     ? formatDate(rec.recommended_date)
     : rec.next_check_date
-    ? `Check again on ${formatDate(rec.next_check_date)}`
-    : "Not available";
+    ? `${it("checkAgainOn")} ${formatDate(rec.next_check_date)}`
+    : it("notAvailable");
 
   return (
     <div className="min-h-full bg-gradient-to-b from-green-50/60 via-white to-white">
       <div className="max-w-7xl mx-auto px-4 py-6 md:px-8 md:py-8">
+        {/* Page heading */}
         <div className="mb-7">
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
             <div>
@@ -278,34 +443,29 @@ export default function IrrigationPage() {
                   <Droplets size={21} />
                 </div>
                 <span className="text-sm font-medium text-green-700">
-                  Smart Irrigation
+                  {it("smartIrrigation")}
                 </span>
               </div>
 
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">Irrigation Planner</h1>
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
+                {it("pageTitle")}
+              </h1>
 
               <p className="text-sm md:text-base text-gray-500 mt-1.5">
-                Simple, crop-specific irrigation guidance based on your farm,
-                soil and upcoming rainfall.
+                {it("pageDescription")}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-green-50 border border-green-100 text-green-700 font-medium">
                 <Sprout size={15} />
-                {farm.crop || "Crop not specified"}
+                {translateCropName(farm.crop, currentLanguage) || it("cropNotSpecified")}
               </span>
-
-              {farm.stage && (
-                <span className="inline-flex items-center px-3 py-2 rounded-full bg-white border border-gray-200 text-gray-600">
-                  {farm.stage}
-                </span>
-              )}
 
               {farm.soil_type && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-gray-200 text-gray-600">
                   <Droplets size={14} />
-                  {farm.soil_type}
+                  {translateSoilType(farm.soil_type, currentLanguage)}
                 </span>
               )}
             </div>
@@ -314,13 +474,17 @@ export default function IrrigationPage() {
 
         {actionError && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex gap-2">
-            <AlertTriangle size={18} className="flex-shrink-0 mt-0.5" />
-            <span>{actionError} Showing your last available advice.</span>
+            <AlertTriangle
+              size={18}
+              className="flex-shrink-0 mt-0.5"
+            />
+            <span>{bt(actionError)}</span>
           </div>
         )}
 
+        {/* Main irrigation decision */}
         <Card
-          className={`mb-7 overflow-hidden border-2 ${styles.card} ${
+          className={`mb-6 overflow-hidden border-2 ${styles.card} ${
             refreshing ? "opacity-70" : ""
           }`}
         >
@@ -330,8 +494,11 @@ export default function IrrigationPage() {
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div>
                 <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
-                  <CalendarDays className="text-green-600" size={16} />
-                  <span>Today's irrigation decision</span>
+                  <CalendarDays
+                    className="text-green-600"
+                    size={16}
+                  />
+                  <span>{it("todayDecision")}</span>
                 </div>
 
                 <div className="flex items-center gap-4">
@@ -351,52 +518,62 @@ export default function IrrigationPage() {
 
                   <div>
                     <div className="text-3xl md:text-4xl font-semibold text-gray-900 tracking-tight">
-                      {rec.decision_label}
+                      {rec.decision === "IRRIGATE_TODAY"
+                        ? it("decisionIrrigateToday")
+                        : rec.decision === "WAIT"
+                        ? it("decisionWait")
+                        : rec.decision === "NOT_NEEDED"
+                        ? it("noIrrigationNeeded")
+                        : it("decisionMoreInfo")}
                     </div>
 
                     <span
                       className={`inline-flex mt-2 text-xs font-bold px-2.5 py-1 rounded-full ${styles.badge}`}
                     >
                       {isCritical
-                        ? "Critical irrigation stage"
-                        : "Normal irrigation stage"}
+                        ? it("criticalStage")
+                        : it("normalStage")}
                     </span>
                   </div>
                 </div>
               </div>
 
               <div className="max-w-md">
-                <p className="text-base md:text-lg font-semibold leading-7 text-gray-900">
-                  {rec.reason}
+                <p className="text-sm font-semibold text-gray-500 mb-1">
+                  {it("whyRecommendation")}
                 </p>
-
-                {rec.stage && (
-                  <p className="text-sm text-gray-600 mt-2">
-                    Stage: <strong>{rec.stage}</strong>
-                  </p>
-                )}
+                <p className="text-base md:text-lg font-semibold leading-7 text-gray-900">
+                  {bt(rec.reason)}
+                </p>
               </div>
             </div>
           </div>
         </Card>
 
-        {rec.needs_first_irrigation && rec.decision !== "INSUFFICIENT_DATA" && (
-          <div className="mb-7 rounded-2xl border-2 border-sky-200 bg-sky-50 px-5 py-4">
-            <div className="flex gap-3">
-              <Info className="text-sky-600 flex-shrink-0 mt-0.5" size={22} />
-              <div>
-                <p className="font-semibold text-sky-900">First irrigation</p>
-                <p className="text-sm md:text-base text-sky-800 mt-1">
-                  No irrigation has been recorded yet. Tap "I irrigated today"
-                  after you irrigate, and your schedule will start from that day.
-                </p>
+        {/* First irrigation information */}
+        {rec.needs_first_irrigation &&
+          rec.decision !== "INSUFFICIENT_DATA" && (
+            <div className="mb-6 rounded-2xl border-2 border-sky-200 bg-sky-50 px-5 py-4">
+              <div className="flex gap-3">
+                <Info
+                  className="text-sky-600 flex-shrink-0 mt-0.5"
+                  size={22}
+                />
+                <div>
+                  <p className="font-semibold text-sky-900">
+                    {it("firstIrrigation")}
+                  </p>
+                  <p className="text-sm md:text-base text-sky-800 mt-1">
+                    {it("firstIrrigationBody")}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
+        {/* Important crop stage */}
         {isCritical && !isNotNeeded && (
-          <div className="mb-7 rounded-2xl border-2 border-green-200 bg-green-50 px-5 py-4">
+          <div className="mb-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4">
             <div className="flex gap-3">
               <Sprout
                 className="text-green-600 flex-shrink-0 mt-0.5"
@@ -404,53 +581,60 @@ export default function IrrigationPage() {
               />
               <div>
                 <p className="font-semibold text-green-900">
-                  Important crop stage
+                  {it("cropStagePrefix")} {stageText(rec.stage || farm.stage)}
                 </p>
                 <p className="text-sm md:text-base text-green-800 mt-1">
-                  {rec.stage_message}
+                  {bt(rec.stage_message)}
                 </p>
               </div>
             </div>
           </div>
         )}
 
+        {/* Stage-specific advice */}
         {rec.advisories && rec.advisories.length > 0 && (
-          <Card className="mb-7 p-5 border-gray-200">
-            <h2 className="font-bold text-gray-900 mb-2">Advice for this stage</h2>
+          <Card className="mb-6 p-5 border-gray-200">
+            <h2 className="font-bold text-gray-900 mb-2">
+              {it("stageAdvice")}
+            </h2>
             <ul className="space-y-1.5 text-sm md:text-base text-gray-700 list-disc pl-5">
-              {rec.advisories.map((a, i) => (
-                <li key={i}>{a}</li>
+              {rec.advisories.map((advice, i) => (
+                <li key={i}>{bt(advice)}</li>
               ))}
             </ul>
           </Card>
         )}
 
+        {/* Warnings */}
         {rec.warnings && rec.warnings.length > 0 && (
-          <div className="mb-7 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
             <div className="flex gap-3">
               <AlertTriangle
                 className="text-amber-600 flex-shrink-0 mt-0.5"
                 size={20}
               />
               <ul className="space-y-1 text-sm text-amber-900">
-                {rec.warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
+                {rec.warnings.map((warning, i) => (
+                  <li key={i}>{bt(warning)}</li>
                 ))}
               </ul>
             </div>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-7">
+        {/* Next irrigation and weather */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
           <Card className="p-5 border-gray-200">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 rounded-xl bg-green-100 text-green-700">
                 <CalendarDays size={21} />
               </div>
               <div>
-                <h2 className="font-bold text-gray-900">Next irrigation</h2>
+                <h2 className="font-bold text-gray-900">
+                  {it("nextIrrigation")}
+                </h2>
                 <p className="text-sm text-gray-500">
-                  Based on your current farm conditions
+                  {it("basedOnConditions")}
                 </p>
               </div>
             </div>
@@ -461,8 +645,10 @@ export default function IrrigationPage() {
 
             {data.last_irrigation_date && (
               <p className="text-sm text-gray-500 mt-2">
-                Last irrigation:{" "}
-                <strong>{formatDate(data.last_irrigation_date)}</strong>
+                {it("recordedLastIrrigation")}{" "}
+                <strong>
+                  {formatDate(data.last_irrigation_date)}
+                </strong>
               </p>
             )}
           </Card>
@@ -473,40 +659,44 @@ export default function IrrigationPage() {
                 <CloudRain size={21} />
               </div>
               <div>
-                <h2 className="font-bold text-gray-900">Weather</h2>
+                <h2 className="font-bold text-gray-900">
+                  {it("weatherImpact")}
+                </h2>
                 <p className="text-sm text-gray-500">
-                  Weather is considered automatically
+                  {it("weatherDescription")}
                 </p>
               </div>
             </div>
 
             {data.weather_available === false ? (
-              <p className="text-base font-semibold text-gray-900">
-                Weather is currently unavailable. Advice is based on crop stage
-                and schedule only.
+              <p className="text-sm font-semibold text-gray-900">
+                {it("weatherUnavailableShort")}
               </p>
             ) : rec.rain_expected_soon ? (
-              <p className="text-base font-semibold text-gray-900">
-                Rain is expected soon. Irrigation may be postponed.
+              <p className="text-sm font-semibold text-gray-900">
+                {it("rainExpectedShort")}
               </p>
             ) : rec.rain_adjustment_days > 0 ? (
-              <p className="text-base font-semibold text-gray-900">
-                Rainfall has adjusted the schedule by approximately{" "}
-                {rec.rain_adjustment_days} day(s).
+              <p className="text-sm font-semibold text-gray-900">
+                {it("rainfallAdjusted")}{" "}
+                {rec.rain_adjustment_days} {it("days")}.
               </p>
             ) : (
-              <p className="text-base font-semibold text-gray-900">
-                No significant rainfall adjustment is currently required.
+              <p className="text-sm font-semibold text-gray-900">
+                {it("noRainAdjustmentShort")}
               </p>
             )}
 
             {rec.weather_note && (
-              <p className="text-sm text-gray-600 mt-2">{rec.weather_note}</p>
+              <p className="text-sm text-gray-600 mt-2">
+                {bt(rec.weather_note)}
+              </p>
             )}
           </Card>
         </div>
 
-        <section className="mb-7">
+        {/* Soil feedback */}
+        <section className="mb-6">
           <Card className="p-5 md:p-6">
             <div className="flex gap-3 mb-5">
               <div className="p-2 rounded-xl bg-amber-100 text-amber-700">
@@ -514,65 +704,100 @@ export default function IrrigationPage() {
               </div>
               <div>
                 <h2 className="text-lg font-bold text-gray-900">
-                  How does your soil feel?
+                  {it("soilQuestion")}
                 </h2>
                 <p className="text-sm text-gray-500 mt-1">
-                  Your observation can adjust the recommendation.
+                  {it("soilDescription")}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { value: "too dry", label: "Too dry" },
-                { value: "normal", label: "Normal" },
-                { value: "too wet", label: "Too wet" },
+                {
+                  value: "too dry",
+                  label: it("tooDry"),
+                  description: it("tooDryDescription"),
+                },
+                {
+                  value: "normal",
+                  label: it("normal"),
+                  description: it("normalDescription"),
+                },
+                {
+                  value: "too wet",
+                  label: it("tooWet"),
+                  description: it("tooWetDescription"),
+                },
               ].map((option) => (
                 <button
                   key={option.value}
                   onClick={() => handleSoilFeedback(option.value)}
                   disabled={refreshing}
-                  className={`min-h-[52px] rounded-xl border-2 px-4 font-semibold transition disabled:opacity-60 ${
+                  className={`min-h-[76px] rounded-xl border-2 px-3 py-3 text-left transition disabled:opacity-60 ${
                     soilFeedback === option.value
                       ? "border-green-500 bg-green-50 text-green-800"
                       : "border-gray-200 bg-white text-gray-700 hover:border-green-300 hover:bg-green-50/50"
                   }`}
                 >
-                  {option.label}
+                  <span className="block font-semibold text-center">
+                    {option.label}
+                  </span>
+                  <span className="block text-xs text-gray-500 text-center mt-1">
+                    {option.description}
+                  </span>
                 </button>
               ))}
             </div>
+
+            {refreshing && (
+              <p className="text-xs text-green-700 mt-3">
+                {it("updatingRecommendation")}
+              </p>
+            )}
           </Card>
         </section>
 
+        {/* Record irrigation */}
         {showIrrigatedButton && (
-          <section className="mb-7">
+          <section className="mb-6">
             <Card className="p-5 md:p-6 border-green-100 bg-white">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
                 <div>
                   <h2 className="text-lg font-bold text-gray-900">
                     {rec.needs_first_irrigation
-                      ? "Did you do your first irrigation?"
-                      : "Have you irrigated today?"}
+                      ? it("firstIrrigationQuestion")
+                      : it("irrigatedTodayQuestion")}
                   </h2>
                   <p className="text-sm text-gray-500 mt-1">
-                    Record it to reset your irrigation schedule.
+                    {it("recordIrrigation")}
                   </p>
                 </div>
 
                 <button
                   onClick={handleIrrigatedToday}
-                  disabled={logging}
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl bg-green-600 text-white font-semibold hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed transition"
-                >
+                  disabled={logging || hasIrrigatedToday}
+                  aria-disabled={logging || hasIrrigatedToday}
+                  className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl text-white font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed ${
+                    hasIrrigatedToday
+                      ? "bg-gray-400 hover:bg-gray-400"
+                      : "bg-green-600 hover:bg-green-700"
+                  }`}
+                  >
                   {logging ? (
                     <>
-                      <RefreshCw size={18} className="animate-spin" />
-                      Saving...
+                      <RefreshCw
+                        size={18}
+                        className="animate-spin"
+                      />
+                      {it("saving")}
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={18} />I irrigated today
+                      <CheckCircle2 size={18} />
+                      {hasIrrigatedToday
+                       ? it("alreadyIrrigatedToday")
+                       : it("irrigatedToday")}
                     </>
                   )}
                 </button>
@@ -581,31 +806,93 @@ export default function IrrigationPage() {
           </section>
         )}
 
-        <section className="mb-7">
+        {/* Irrigation history */}
+        <section className="mb-6">
+          <Card className="p-5 md:p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 rounded-xl bg-blue-100 text-blue-700">
+                <History size={21} />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">
+                  {it("irrigationHistory")}
+                </h2>
+                <p className="text-sm text-gray-500">
+                  {it("localHistoryDescription")}
+                </p>
+              </div>
+            </div>
+
+            {irrigationHistory.length > 0 ? (
+              <div className="space-y-3">
+                {irrigationHistory.map((record, index) => (
+                  <div
+                    key={`${record.date}-${index}`}
+                    className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3 last:border-0 last:pb-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-green-50 text-green-600">
+                        <Droplets size={17} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900">
+                          {it("recordedHistory")}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {formatDate(record.date)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {index === 0 && (
+                      <span className="text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full">
+                        {it("historyLatest")}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">
+                {it("historyEmpty")}
+              </p>
+            )}
+          </Card>
+        </section>
+
+        {/* Farm information */}
+        <section className="mb-6">
           <h2 className="text-xl font-bold text-gray-900 mb-4">
-            Farm information
+            {it("farmInformation")}
           </h2>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <FarmInfo label="Crop" value={farm.crop || "–"} />
-            <FarmInfo label="Stage" value={farm.stage || "–"} />
-            <FarmInfo label="Soil" value={farm.soil_type || "–"} />
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <FarmInfo
-              label="Last irrigation"
-              value={
-                data.last_irrigation_date
-                  ? formatDate(data.last_irrigation_date)
-                  : "Not recorded"
-              }
+              label={it("farmCrop")}
+              value={translateCropName(farm.crop, currentLanguage) || "–"}
+            />
+
+            <FarmInfo
+              label={it("farmStage")}
+              value={stageText(farm.stage) || "–"}
+            />
+
+            <FarmInfo
+              label={it("soilTypeLabel")}
+              value={translateSoilType(farm.soil_type, currentLanguage) || "–"}
             />
           </div>
         </section>
 
+        {/* Disclaimer */}
         <Card className="p-4 bg-gray-50/80 border-gray-200">
           <div className="flex gap-3">
-            <Info size={18} className="text-gray-500 flex-shrink-0 mt-0.5" />
+            <Info
+              size={18}
+              className="text-gray-500 flex-shrink-0 mt-0.5"
+            />
             <p className="text-sm text-gray-500 leading-relaxed">
-              {data.disclaimer}
+              {bt(data.disclaimer)}
             </p>
           </div>
         </Card>
@@ -614,11 +901,19 @@ export default function IrrigationPage() {
   );
 }
 
-function FarmInfo({ label, value }: { label: string; value: string }) {
+function FarmInfo({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
   return (
     <Card className="p-4">
       <div className="text-xs text-gray-500">{label}</div>
-      <div className="font-semibold text-gray-900 mt-1 capitalize">{value}</div>
+      <div className="font-semibold text-gray-900 mt-1 capitalize">
+        {value}
+      </div>
     </Card>
   );
 }

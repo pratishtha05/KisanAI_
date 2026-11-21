@@ -18,6 +18,19 @@ import {
   CalendarDays,
 } from "lucide-react";
 import api from "@/lib/api";
+import {
+  translateWeatherTerm,
+  translateCrop,
+  translateCropStage,
+  formatLocalizedDate,
+  formatLocalizedDay,
+} from "@/lib/weatherTranslations";
+import { translateSprayReason } from "@/lib/weatherTranslations";
+import {
+  translateWeatherDisclaimer,
+  translateAdvisory,
+} from "@/lib/weatherTranslations";
+
 
 export default function WeatherPage() {
   const [data, setData] = useState<any>(null);
@@ -171,54 +184,42 @@ export default function WeatherPage() {
       ? "pa-IN"
       : "en-IN";
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return "";
+  const currentLanguage = language as "en" | "hi" | "pa";
 
-    const [year, month, day] = dateString
-      .slice(0, 10)
-      .split("-")
-      .map(Number);
+  const formatDate = (dateString: string) =>
+    formatLocalizedDate(dateString, currentLanguage, true);
 
-    return new Intl.DateTimeFormat(locale, {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(year, month - 1, day));
-  };
-
-  const formatDay = (dateString: string) => {
-    if (!dateString) return "";
-
-    const [year, month, day] = dateString
-      .slice(0, 10)
-      .split("-")
-      .map(Number);
-
-    return new Intl.DateTimeFormat(locale, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    }).format(new Date(year, month - 1, day));
-  };
+  const formatDay = (dateString: string) =>
+    formatLocalizedDay(dateString, currentLanguage);
 
   const formatTime = (dateTime: string) => {
-    if (!dateTime) return "";
+      if (!dateTime) return "";
 
-    const timePart = dateTime.split("T")[1];
-    if (!timePart) return "";
+      const timePart = dateTime.split("T")[1];
+      if (!timePart) return "";
 
-    const [hourString, minuteString] = timePart.split(":");
-    const hour = Number(hourString);
-    const minute = Number(minuteString);
+      const [hourString, minuteString] = timePart.split(":");
+      const hour = Number(hourString);
+      const minute = minuteString || "00";
 
-    const suffix = hour >= 12 ? "PM" : "AM";
-    const displayHour = hour % 12 || 12;
+      const displayHour = hour % 12 || 12;
 
-    return `${displayHour}:${String(minute).padStart(
-      2,
-      "0"
-    )} ${suffix}`;
-  };
+      if (currentLanguage === "hi") {
+        const period =
+          hour < 12 ? "सुबह" : hour < 17 ? "दोपहर" : "शाम";
+      
+        return `${period} ${displayHour}:${minute}`;
+      }
+    
+      if (currentLanguage === "pa") {
+        const period =
+          hour < 12 ? "ਸਵੇਰੇ" : hour < 17 ? "ਦੁਪਹਿਰ" : "ਸ਼ਾਮ";
+      
+        return `${period} ${displayHour}:${minute}`;
+      }
+    
+      return `${displayHour}:${minute} ${hour >= 12 ? "PM" : "AM"}`;
+    };
 
   const getWeatherEmoji = (weatherCode: number | null) => {
     if (weatherCode === null || weatherCode === undefined) {
@@ -256,16 +257,30 @@ export default function WeatherPage() {
     n === null || n === undefined ? "–" : Math.round(n);
 
   const rainWords = (intensity: string | null | undefined) => {
-    if (!intensity) return "";
+      if (!intensity) return "";
 
-    const text = intensity.toLowerCase();
-
-    if (text.includes("no rain")) return "No rain";
-
-    const cap = text.charAt(0).toUpperCase() + text.slice(1);
-
-    return text.includes("rain") ? cap : `${cap} rain`;
-  };
+      const translated = translateWeatherTerm(
+        intensity,
+        currentLanguage
+      );
+    
+      if (currentLanguage === "en") {
+        const text = translated.toLowerCase();
+      
+        if (text.includes("no rain")) return "No rain";
+      
+        const cap = text.charAt(0).toUpperCase() + text.slice(1);
+        return text.includes("rain") ? cap : `${cap} rain`;
+      }
+    
+      if (intensity.toLowerCase() === "no rain") {
+        return translated;
+      }
+    
+      return currentLanguage === "hi"
+        ? `${translated} बारिश`
+        : `${translated} ਮੀਂਹ`;
+    };
 
   const advisories: any[] = data.advisories || [];
   const sprayWindows: any[] = data.spray_windows || [];
@@ -320,12 +335,14 @@ export default function WeatherPage() {
 
               <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-green-50 border border-green-100 text-green-700 font-medium">
                 <Sprout size={15} />
-                {farm?.crop || t("weather.cropNotSpecified")}
+                {farm?.crop
+                  ? translateCrop(farm.crop, currentLanguage)
+                  : t("weather.cropNotSpecified")}
               </span>
 
               {farm?.stage && (
                 <span className="inline-flex items-center px-3 py-2 rounded-full bg-white border border-gray-200 text-gray-600 capitalize">
-                  {farm.stage} {t("weather.stage")}
+                  {translateCropStage(farm.stage, currentLanguage)}
                 </span>
               )}
             </div>
@@ -403,7 +420,10 @@ export default function WeatherPage() {
                 <span>
                   {t("weather.rainLikelihood")}:{" "}
                   <strong className="text-gray-700">
-                    {today.rain_probability_label}
+                    {translateWeatherTerm(
+                      today.rain_probability_label,
+                      currentLanguage
+                    )}
                   </strong>
                 </span>
 
@@ -414,7 +434,7 @@ export default function WeatherPage() {
                 <span>
                   {t("weather.rainfallIntensity")}:{" "}
                   <strong className="text-gray-700">
-                    {today.rainfall_intensity}
+                    {rainWords(today.rainfall_intensity)}
                   </strong>
                 </span>
 
@@ -448,11 +468,15 @@ export default function WeatherPage() {
 
           {advisories.length > 0 ? (
             <ul className="mt-1.5 space-y-1 text-base md:text-lg font-semibold text-gray-900">
-              {advisories.map((adv: any, i: number) => (
-                <li key={i}>
-                  {adv.title} · {formatDay(adv.date)}
-                </li>
-              ))}
+              {advisories.map((adv: any, i: number) => {
+                const translated = translateAdvisory(adv, currentLanguage);
+                            
+                return (
+                  <li key={i}>
+                    {translated.title} · {formatDay(adv.date)}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-1.5 text-base md:text-lg font-semibold text-gray-900">
@@ -595,7 +619,7 @@ export default function WeatherPage() {
                     </div>
 
                     <p className="text-sm leading-6 text-gray-600 mt-2">
-                      {window.reason}
+                      {translateSprayReason(currentLanguage)}
                     </p>
                   </Card>
                 ))}
@@ -739,7 +763,7 @@ export default function WeatherPage() {
             />
 
             <p className="text-sm text-gray-500 leading-relaxed">
-              {data.disclaimer}
+              {translateWeatherDisclaimer(currentLanguage)}
             </p>
           </div>
         </Card>

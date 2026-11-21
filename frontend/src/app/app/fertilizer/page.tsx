@@ -14,6 +14,8 @@ import {
   Upload,
 } from "lucide-react";
 import api from "@/lib/api";
+import { useLanguage } from "@/lib/LanguageContext";
+import { translateFertilizerText as tr, formatLocalizedNumber } from "@/lib/fertilizerTranslations";
 
 /* ----------------------------- Types ----------------------------- */
 
@@ -264,11 +266,11 @@ function formatKg(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
-function getErrorMessage(err: unknown, fallback: string) {
+function getErrorMessage(err: unknown, fallback: string, language: "en" | "hi" | "pa" = "en") {
   const status = (err as { response?: { status?: number } })?.response?.status;
   // The rule engine raises ValueError for unsupported crops; backends usually return 400/422.
   if (status === 400 || status === 422) {
-    return "This crop is not supported yet. Please contact your local agriculture officer.";
+    return tr("This crop is not supported yet. Please contact your local agriculture officer.", language);
   }
   return fallback;
 }
@@ -279,10 +281,10 @@ function getErrorMessage(err: unknown, fallback: string) {
 const inputClass =
   "form-input w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100";
 
-function FormField({ label, children }: { label: string; children: ReactNode }) {
+function FormField({ label, children, language = "en" }: { label: string; children: ReactNode; language?: "en" | "hi" | "pa" }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-gray-700">{label}</label>
+      <label className="mb-2 block text-sm font-medium text-gray-700">{tr(label, language)}</label>
       {children}
     </div>
   );
@@ -293,11 +295,13 @@ function SelectInput({
   onChange,
   options,
   placeholder,
+  language = "en",
 }: {
   value: string;
   onChange: (value: string) => void;
   options: Option[];
   placeholder: string;
+  language?: "en" | "hi" | "pa";
 }) {
   return (
     <select
@@ -305,27 +309,27 @@ function SelectInput({
       onChange={(event) => onChange(event.target.value)}
       className={inputClass}
     >
-      <option value="">{placeholder}</option>
+      <option value="">{tr(placeholder, language)}</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {tr(option.label, language)}
         </option>
       ))}
     </select>
   );
 }
 
-function QuantityList({ values }: { values?: NutrientMap | null }) {
+function QuantityList({ values, language = "en" }: { values?: NutrientMap | null; language?: "en" | "hi" | "pa" }) {
   if (!values) return null;
   const entries = Object.entries(values).filter(([, value]) => value !== null && value !== undefined);
-  if (!entries.length) return <p className="text-sm text-gray-500">No product quantities provided.</p>;
+  if (!entries.length) return <p className="text-sm text-gray-500">{tr("No product quantities provided.", language)}</p>;
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {entries.map(([key, value]) => (
         <div key={key} className="flex items-center justify-between rounded-lg border border-gray-100 px-3 py-2">
-          <span className="text-sm font-medium text-gray-700">{readableLabel(key.replace(/_kg.*/, "").replace(/_per.*/, "").replace(/_if_.*$/, "").replace(/_.*alternative.*$/i, ""))}</span>
+          <span className="text-sm font-medium text-gray-700">{tr(readableLabel(key.replace(/_kg.*/, "").replace(/_per.*/, "").replace(/_if_.*$/, "").replace(/_.*alternative.*$/i, "")), language)}</span>
           <strong className="text-sm text-gray-900">
-            {typeof value === "number" ? `${formatKg(value)} kg` : String(value)}
+            {typeof value === "number" ? `${formatLocalizedNumber(value, language)} kg` : String(value)}
           </strong>
         </div>
       ))}
@@ -333,7 +337,7 @@ function QuantityList({ values }: { values?: NutrientMap | null }) {
   );
 }
 
-function NutrientGrid({ values }: { values?: NutrientMap | null }) {
+function NutrientGrid({ values, language = "en" }: { values?: NutrientMap | null; language?: "en" | "hi" | "pa" }) {
   if (!values) return null;
 
   return (
@@ -351,19 +355,19 @@ function NutrientGrid({ values }: { values?: NutrientMap | null }) {
         let display: string;
         let small = false;
         if (isNumber && num === 0) {
-          display = "Not needed";
+          display = tr("Not needed", language);
           small = true;
         } else if (isNumber) {
-          display = `${formatKg(num as number)} kg`;
+          display = `${formatLocalizedNumber(num as number, language)} kg`;
         } else {
           // null means "depends on soil test" for phosphorus and potassium
-          display = soilTestOnly ? "Only if soil test is low" : "—";
+          display = soilTestOnly ? tr("Only if soil test is low", language) : "—";
           small = true;
         }
 
         return (
           <div key={key} className="rounded-xl border border-green-100 bg-green-50/60 p-4">
-            <p className="text-xs font-medium text-gray-500">{label}</p>
+            <p className="text-xs font-medium text-gray-500">{tr(label, language)}</p>
             <p className={`mt-2 font-bold text-gray-900 ${small ? "text-sm leading-5" : "text-xl"}`}>
               {display}
             </p>
@@ -377,6 +381,9 @@ function NutrientGrid({ values }: { values?: NutrientMap | null }) {
 /* ------------------------- Main Page ----------------------------- */
 
 export default function FertilizerPage() {
+  const { language: appLanguage } = useLanguage();
+  const language = (appLanguage === "hi" || appLanguage === "pa" ? appLanguage : "en") as "en" | "hi" | "pa";
+  const tx = (value: string) => tr(value, language);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [selectedFarmId, setSelectedFarmId] = useState<string>("");
   const [fertilizerData, setFertilizerData] = useState<FertilizerData | null>(null);
@@ -397,7 +404,7 @@ export default function FertilizerPage() {
   const selectedFarm = farms.find((farm) => String(farm.id) === selectedFarmId);
   const databaseCrop = normalizeCrop(selectedFarm?.crop);
   const crop = normalizeCrop(farmForm.crop) || databaseCrop;
-  const cropName = crop ? readableLabel(crop) : "your crop";
+  const cropName = crop ? tx(readableLabel(crop)) : tx("your crop");
 
   const varietyOptions = VARIETY_OPTIONS_BY_CROP[crop] ?? [];
   const stageOptions = STAGE_OPTIONS_BY_CROP[crop] ?? [];
@@ -433,7 +440,7 @@ export default function FertilizerPage() {
         if (farmList.length > 0) setSelectedFarmId(String(farmList[0].id));
       } catch (err) {
         console.error("Failed to load farms:", err);
-        if (active) setError("Unable to load your farms. Please try again.");
+        if (active) setError(tr("Unable to load your farms. Please try again.", language));
       } finally {
         if (active) setFarmsLoading(false);
       }
@@ -473,7 +480,7 @@ export default function FertilizerPage() {
         console.error("Failed to load fertilizer advice:", err);
         if (active) {
           setFertilizerData(null);
-          setError(getErrorMessage(err, "Unable to load fertilizer advice for this farm."));
+          setError(getErrorMessage(err, tr("Unable to load fertilizer advice for this farm.", language), language));
         }
       } finally {
         if (active) setAdviceLoading(false);
@@ -512,13 +519,13 @@ export default function FertilizerPage() {
     event.preventDefault();
 
     if (!selectedFarmId) {
-      setError("Please select a farm first.");
+      setError(tr("Please select a farm first.", language));
       return;
     }
 
     const phValue = soil.ph.trim() === "" ? null : Number(soil.ph);
     if (phValue !== null && (Number.isNaN(phValue) || phValue < 0 || phValue > 14)) {
-      setError("Soil pH must be between 0 and 14.");
+      setError(tr("Soil pH must be between 0 and 14.", language));
       return;
     }
 
@@ -526,7 +533,7 @@ export default function FertilizerPage() {
     if (farmForm.land_size.trim() !== "") {
       const area = Number(farmForm.land_size);
       if (Number.isNaN(area) || area <= 0) {
-        setError("Farm area must be more than zero.");
+        setError(tr("Farm area must be more than zero.", language));
         return;
       }
       // The engine only calculates farm totals for acres, so convert here.
@@ -580,7 +587,8 @@ export default function FertilizerPage() {
       setError(
         getErrorMessage(
           err,
-          "Unable to update the assessment. Please check the details and try again."
+          tr("Unable to update the assessment. Please check the details and try again.", language),
+          language
         )
       );
     } finally {
@@ -597,7 +605,7 @@ export default function FertilizerPage() {
       setFertilizerData(response.data);
     } catch (err) {
       console.error("Failed to refresh fertilizer advice:", err);
-      setError(getErrorMessage(err, "Unable to refresh fertilizer advice."));
+      setError(getErrorMessage(err, tr("Unable to refresh fertilizer advice.", language), language));
     } finally {
       setAdviceLoading(false);
     }
@@ -607,7 +615,7 @@ export default function FertilizerPage() {
     if (!file) return;
     const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
     if (!allowedTypes.includes(file.type)) {
-      setError("Please select a PDF, JPG or PNG report.");
+      setError(tr("Please select a PDF, JPG or PNG report.", language));
       return;
     }
     setSelectedReport(file);
@@ -645,7 +653,7 @@ export default function FertilizerPage() {
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-green-100 border-t-green-700" />
-          <p className="mt-4 text-sm text-gray-500">Loading your farms...</p>
+          <p className="mt-4 text-sm text-gray-500">{tx("Loading your farms...")}</p>
         </div>
       </div>
     );
@@ -656,31 +664,31 @@ export default function FertilizerPage() {
       {/* Page heading */}
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-            <Sprout className="h-4 w-4" />
-            SMART FERTILIZER ADVISORY
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
+              <Sprout className="h-4 w-4" /> {tx("SMART FERTILIZER ADVISORY")}
+            </div>
           </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-            Fertilizer Planner
+            {tx("Fertilizer Planner")}
           </h1>
 
           {selectedFarm && (
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-medium text-green-800">
                 <Leaf className="h-3.5 w-3.5" />
-                {farmLabel(selectedFarm)}
+                {tr(farmLabel(selectedFarm), language)}
               </span>
 
               {selectedFarm.stage && (
                 <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600">
-                  {readableLabel(selectedFarm.stage)}
+                  {tr(readableLabel(selectedFarm.stage), language)}
                 </span>
               )}
 
               {selectedFarm.soil_type && (
                 <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600">
-                  {readableLabel(selectedFarm.soil_type)} soil
+                  {tr(readableLabel(selectedFarm.soil_type), language)} {tx("soil")}
                 </span>
               )}
             </div>
@@ -689,7 +697,7 @@ export default function FertilizerPage() {
 
         {farms.length > 0 && (
           <div className="w-full sm:max-w-xs">
-            <label className="mb-2 block text-sm font-medium text-gray-700">Select farm</label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">{tx("Select farm")}</label>
             <div className="relative">
               <select
                 value={selectedFarmId}
@@ -698,7 +706,7 @@ export default function FertilizerPage() {
               >
                 {farms.map((farm) => (
                   <option key={farm.id} value={farm.id}>
-                    {farmLabel(farm)}
+                    {tr(farmLabel(farm), language)}
                   </option>
                 ))}
               </select>
@@ -721,9 +729,9 @@ export default function FertilizerPage() {
       {!farmsLoading && farms.length === 0 && !error && (
         <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <Sprout className="mx-auto h-10 w-10 text-green-700" />
-          <h2 className="mt-4 text-lg font-semibold text-gray-900">No farm found</h2>
+          <h2 className="mt-4 text-lg font-semibold text-gray-900">{tx("No farm found")}</h2>
           <p className="mt-2 text-sm text-gray-500">
-            Add a farm to view its fertilizer recommendations.
+            {tx("Add a farm to view its fertilizer recommendations.")}
           </p>
         </div>
       )}
@@ -738,11 +746,11 @@ export default function FertilizerPage() {
                 <div>
                   <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-green-700">
                     <CheckCircle2 className="h-5 w-5" />
-                    Fertilizer assessment
+                    {tx("Fertilizer assessment")}
                   </div>
-                  <h2 className="text-2xl font-bold text-gray-900">{cropName} nutrient plan</h2>
+                  <h2 className="text-2xl font-bold text-gray-900">{cropName} {tx("nutrient plan")}</h2>
                   <p className="mt-3 max-w-3xl text-sm leading-6 text-gray-600">
-                    {fertilizerData?.fertilizer_status ? `Fertilizer guidance for ${cropName}. Check the quantities below and follow the suggested application time.` : `Select your crop details and update the recommendation.`}
+                    {fertilizerData?.fertilizer_status ? tx("Fertilizer guidance for crop. Check the quantities below and follow the suggested application time.").replace("crop", cropName) : tx("Select your crop details and update the recommendation.")}
                   </p>
                 </div>
 
@@ -753,7 +761,7 @@ export default function FertilizerPage() {
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${adviceLoading ? "animate-spin" : ""}`} />
-                  Refresh advice
+                  {tx("Refresh advice")}
                 </button>
               </div>
 
@@ -764,50 +772,50 @@ export default function FertilizerPage() {
           {/* Recommended nutrient rates */}
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6">
-              <h2 className="text-xl font-bold text-gray-900">What to apply</h2>
-              <p className="mt-1 text-sm text-gray-500">Recommended amount for one acre.</p>
+              <h2 className="text-xl font-bold text-gray-900">{tx("What to apply")}</h2>
+              <p className="mt-1 text-sm text-gray-500">{tx("Recommended amount for one acre.")}</p>
             </div>
 
             {hasRates ? (
               <div className="space-y-5">
                 {recommendation?.fertilizer_products_per_acre && (
                   <div>
-                    <h3 className="mb-3 text-sm font-semibold text-gray-700">Fertilizer needed per acre</h3>
-                    <QuantityList values={recommendation.fertilizer_products_per_acre} />
+                    <h3 className="mb-3 text-sm font-semibold text-gray-700">{tx("Fertilizer needed per acre")}</h3>
+                    <QuantityList language={language} values={recommendation.fertilizer_products_per_acre} />
                   </div>
                 )}
                 {recommendation?.fertilizer_products_per_tree && (
                   <div>
-                    <h3 className="mb-3 text-sm font-semibold text-gray-700">Fertilizer needed for each tree</h3>
-                    <QuantityList values={recommendation.fertilizer_products_per_tree} />
+                    <h3 className="mb-3 text-sm font-semibold text-gray-700">{tx("Fertilizer needed for each tree")}</h3>
+                    <QuantityList language={language} values={recommendation.fertilizer_products_per_tree} />
                   </div>
                 )}
                 {recommendation?.nutrients_kg_per_acre && (
                   <div className="border-t border-gray-100 pt-5">
-                    <h3 className="mb-3 text-sm font-semibold text-gray-700">Nutrients needed per acre</h3>
-                    <NutrientGrid values={recommendation.nutrients_kg_per_acre} />
+                    <h3 className="mb-3 text-sm font-semibold text-gray-700">{tx("Nutrients needed per acre")}</h3>
+                    <NutrientGrid language={language} values={recommendation.nutrients_kg_per_acre} />
                   </div>
                 )}
                 {recommendation?.nutrients_kg_per_hectare && !recommendation?.nutrients_kg_per_acre && (
                   <div className="border-t border-gray-100 pt-5">
-                    <h3 className="mb-3 text-sm font-semibold text-gray-700">Nutrients needed per hectare</h3>
-                    <NutrientGrid values={recommendation.nutrients_kg_per_hectare} />
+                    <h3 className="mb-3 text-sm font-semibold text-gray-700">{tx("Nutrients needed per hectare")}</h3>
+                    <NutrientGrid language={language} values={recommendation.nutrients_kg_per_hectare} />
                   </div>
                 )}
                 {recommendation?.application_timing?.length ? (
                   <div className="border-t border-gray-100 pt-5">
-                    <h3 className="mb-3 text-sm font-semibold text-gray-700">When to apply</h3>
+                    <h3 className="mb-3 text-sm font-semibold text-gray-700">{tx("When to apply")}</h3>
                     <ul className="space-y-2 text-sm text-gray-700">
-                      {recommendation.application_timing.map((item, index) => <li key={index} className="rounded-lg bg-green-50 px-3 py-2">{item}</li>)}
+                      {recommendation.application_timing.map((item, index) => <li key={index} className="rounded-lg bg-green-50 px-3 py-2">{tr(item, language)}</li>)}
                     </ul>
                   </div>
                 ) : null}
-                <p className="border-t border-gray-100 pt-4 text-xs leading-5 text-gray-400">Guidance is based on published agricultural recommendations, including PAU, ICAR and agricultural university sources.
+                <p className="border-t border-gray-100 pt-4 text-xs leading-5 text-gray-400">{tx("Guidance is based on published agricultural recommendations, including PAU, ICAR and agricultural university sources.")}
                 </p>
               </div>
             ) : (
               <p className="rounded-xl bg-gray-50 p-4 text-sm leading-6 text-gray-600">
-                No verified quantities are available yet. Please use a soil test and expert advice.
+                {tx("No verified quantities are available yet. Please use a soil test and expert advice.")}
               </p>
             )}
           </section>
@@ -819,7 +827,7 @@ export default function FertilizerPage() {
                 <div className="rounded-xl bg-amber-50 p-3">
                   <AlertTriangle className="h-5 w-5 text-amber-700" />
                 </div>
-                <h2 className="pt-2 text-xl font-bold text-gray-900">A few things to remember</h2>
+                <h2 className="pt-2 text-xl font-bold text-gray-900">{tx("A few things to remember")}</h2>
               </div>
 
               <ul className="space-y-3">
@@ -833,7 +841,7 @@ export default function FertilizerPage() {
                     ) : (
                       <Info className="mt-0.5 h-4 w-4 shrink-0 text-green-700" />
                     )}
-                    <span>{note.text}</span>
+                    <span>{tr(note.text, language)}</span>
                   </li>
                 ))}
               </ul>
@@ -844,7 +852,7 @@ export default function FertilizerPage() {
                   onClick={() => setShowAllNotes((value) => !value)}
                   className="mt-4 text-sm font-semibold text-green-700 hover:text-green-800"
                 >
-                  {showAllNotes ? "Show less" : "Show more"}
+                  {showAllNotes ? tx("Show less") : tx("Show more")}
                 </button>
               )}
             </section>
@@ -857,9 +865,9 @@ export default function FertilizerPage() {
                 <FlaskConical className="h-5 w-5 text-green-700" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Soil and Farm Information</h2>
+                <h2 className="text-xl font-bold text-gray-900">{tx("Soil and Farm Information")}</h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  Enter what you know. Leave fields blank if you do not have the information.
+                  {tx("Enter what you know. Leave fields blank if you do not have the information.")}
                 </p>
               </div>
             </div>
@@ -867,33 +875,36 @@ export default function FertilizerPage() {
             <form onSubmit={handleEvaluate} className="space-y-8">
               {/* Farm details */}
               <div>
-                <h3 className="mb-4 text-base font-semibold text-gray-900">Farm details</h3>
+                <h3 className="mb-4 text-base font-semibold text-gray-900">{tx("Farm details")}</h3>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  <FormField label="Crop">
+                  <FormField language={language} label={tx("Crop")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.crop}
                       onChange={handleCropChange}
-                      placeholder={databaseCrop ? `Use my saved crop: ${readableLabel(databaseCrop)}` : "Select crop"}
+                      placeholder={databaseCrop ? `${tx("Use my saved crop:")} ${tx(readableLabel(databaseCrop))}` : tx("Select crop")}
                       options={CROP_OPTIONS}
                     />
                   </FormField>
 
-                  <FormField label="State">
+                  <FormField language={language} label={tx("State")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.state}
                       onChange={handleStateChange}
-                      placeholder="Select state"
+                      placeholder={tx("Select state")}
                       options={STATES.map((state) => ({ value: state, label: state }))}
                     />
                   </FormField>
 
-                  <FormField label="District">
+                  <FormField language={language} label={tx("District")}>
                     {districtList ? (
                       <SelectInput
+                      language={language}
                         value={farmForm.district}
                         onChange={(value) => updateFarmForm("district", value)}
-                        placeholder="Select district"
+                        placeholder={tx("Select district")}
                         options={districtList.map((d) => ({ value: d, label: d }))}
                       />
                     ) : (
@@ -901,41 +912,44 @@ export default function FertilizerPage() {
                         type="text"
                         value={farmForm.district}
                         onChange={(event) => updateFarmForm("district", event.target.value)}
-                        placeholder="Enter district"
+                        placeholder={tx("Enter district")}
                         disabled={!farmForm.state}
                         className={`${inputClass} disabled:bg-gray-50`}
                       />
                     )}
                   </FormField>
 
-                  <FormField label="Crop variety / type">
+                  <FormField language={language} label={tx("Crop variety / type")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.variety}
                       onChange={(value) => updateFarmForm("variety", value)}
-                      placeholder="Select variety / type"
+                      placeholder={tx("Select variety / type")}
                       options={varietyOptions}
                     />
                   </FormField>
 
-                  <FormField label="Growth stage">
+                  <FormField language={language} label={tx("Growth stage")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.stage}
                       onChange={(value) => updateFarmForm("stage", value)}
-                      placeholder="Select current stage"
+                      placeholder={tx("Select current stage")}
                       options={stageOptions}
                     />
                   </FormField>
 
-                  <FormField label="Season">
+                  <FormField language={language} label={tx("Season")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.season}
                       onChange={(value) => updateFarmForm("season", value)}
-                      placeholder="Select season"
+                      placeholder={tx("Select season")}
                       options={SEASON_OPTIONS}
                     />
                   </FormField>
 
-                  <FormField label="Farm area">
+                  <FormField language={language} label={tx("Farm area")}>
                     <input
                       type="number"
                       inputMode="decimal"
@@ -943,12 +957,12 @@ export default function FertilizerPage() {
                       step="any"
                       value={farmForm.land_size}
                       onChange={(event) => updateFarmForm("land_size", event.target.value)}
-                      placeholder="Enter land area"
+                      placeholder={tx("Enter land area")}
                       className={inputClass}
                     />
                   </FormField>
 
-                  <FormField label="Area unit">
+                  <FormField language={language} label={tx("Area unit")}>
                     <select
                       value={farmForm.area_unit}
                       onChange={(event) =>
@@ -956,25 +970,27 @@ export default function FertilizerPage() {
                       }
                       className={inputClass}
                     >
-                      <option value="acre">Acre</option>
-                      <option value="hectare">Hectare</option>
+                      <option value="acre">{tx("Acre")}</option>
+                      <option value="hectare">{tx("Hectare")}</option>
                     </select>
                   </FormField>
 
-                  <FormField label="Irrigation method">
+                  <FormField language={language} label={tx("Irrigation method")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.irrigation_type}
                       onChange={(value) => updateFarmForm("irrigation_type", value)}
-                      placeholder="Select irrigation"
+                      placeholder={tx("Select irrigation")}
                       options={IRRIGATION_OPTIONS}
                     />
                   </FormField>
 
-                  <FormField label="Organic manure applied">
+                  <FormField language={language} label={tx("Organic manure applied")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.manure_type}
                       onChange={(value) => updateFarmForm("manure_type", value)}
-                      placeholder="Select if applied"
+                      placeholder={tx("Select if applied")}
                       options={MANURE_OPTIONS}
                     />
                   </FormField>
@@ -983,22 +999,24 @@ export default function FertilizerPage() {
 
               {/* Previous crop */}
               <div className="border-t border-gray-100 pt-6">
-                <h3 className="mb-4 text-base font-semibold text-gray-900">Previous crop</h3>
+                <h3 className="mb-4 text-base font-semibold text-gray-900">{tx("Previous crop")}</h3>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  <FormField label="Previous crop">
+                  <FormField language={language} label={tx("Previous crop")}>
                     <SelectInput
+                      language={language}
                       value={farmForm.previous_crop}
                       onChange={handlePreviousCropChange}
-                      placeholder="Not known"
+                      placeholder={tx("Not known")}
                       options={PREVIOUS_CROP_OPTIONS}
                     />
                   </FormField>
 
                   {farmForm.previous_crop === "wheat" && (
                     <div className="sm:col-span-2">
-                      <FormField label="Did the wheat crop get its full phosphorus (DAP / SSP) dose?">
+                      <FormField language={language} label={tx("Did the wheat crop get its full phosphorus (DAP / SSP) dose?")}>
                         <SelectInput
+                      language={language}
                           value={farmForm.previous_p_applied}
                           onChange={(value) =>
                             updateFarmForm(
@@ -1006,7 +1024,7 @@ export default function FertilizerPage() {
                               value as FarmForm["previous_p_applied"]
                             )
                           }
-                          placeholder="Don't know"
+                          placeholder={tx("Don't know")}
                           options={[
                             { value: "yes", label: "Yes" },
                             { value: "no", label: "No" },
@@ -1020,13 +1038,13 @@ export default function FertilizerPage() {
 
               {/* Soil test */}
               <div className="border-t border-gray-100 pt-6">
-                <h3 className="mb-2 text-base font-semibold text-gray-900">Soil test results</h3>
+                <h3 className="mb-2 text-base font-semibold text-gray-900">{tx("Soil test results")}</h3>
                 <p className="mb-5 text-sm text-gray-500">
-                  If you have a soil test report, enter the values shown. Leave unknown details blank.
+                  {tx("If you have a soil test report, enter the values shown. Leave unknown details blank.")}
                 </p>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  <FormField label="Soil pH">
+                  <FormField language={language} label={tx("Soil pH")}>
                     <input
                       type="number"
                       inputMode="decimal"
@@ -1048,11 +1066,12 @@ export default function FertilizerPage() {
                       ["sulphur", "Sulphur in soil"],
                     ] as const
                   ).map(([field, label]) => (
-                    <FormField key={field} label={label}>
+                    <FormField key={field} language={language} label={label}>
                       <SelectInput
+                      language={language}
                         value={soil[field]}
                         onChange={(value) => updateSoil(field, value)}
-                        placeholder="Not known"
+                        placeholder={tx("Not known")}
                         options={SOIL_STATUS_OPTIONS}
                       />
                     </FormField>
@@ -1074,7 +1093,7 @@ export default function FertilizerPage() {
                   }}
                   className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
                 >
-                  Clear fields
+                  {tx("Clear fields")}
                 </button>
 
                 <button
@@ -1083,7 +1102,7 @@ export default function FertilizerPage() {
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {evaluating && <RefreshCw className="h-4 w-4 animate-spin" />}
-                  {evaluating ? "Updating assessment..." : "Update recommendation"}
+                  {evaluating ? tx("Updating assessment...") : tx("Update recommendation")}
                 </button>
               </div>
             </form>
@@ -1097,10 +1116,9 @@ export default function FertilizerPage() {
                   <FileText className="h-6 w-6 text-green-700" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900">Get your soil tested</h2>
+                  <h2 className="text-xl font-bold text-gray-900">{tx("Get your soil tested")}</h2>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
-                    A soil test shows which nutrients your field needs and gives a more accurate
-                    recommendation.
+                    {tx("A soil test shows which nutrients your field needs and gives a more accurate recommendation.")}
                   </p>
                 </div>
               </div>
@@ -1113,7 +1131,7 @@ export default function FertilizerPage() {
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
                 >
                   <Sprout className="h-4 w-4" />
-                  Get your soil tested
+                  {tx("Get your soil tested")}
                 </a>
 
                 <input
@@ -1130,7 +1148,7 @@ export default function FertilizerPage() {
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-green-200 bg-white px-5 py-3 text-sm font-semibold text-green-800 transition hover:bg-green-50"
                 >
                   <Upload className="h-4 w-4" />
-                  Select soil test report
+                  {tx("Select soil test report")}
                 </button>
               </div>
             </div>
@@ -1140,7 +1158,7 @@ export default function FertilizerPage() {
                 <FileText className="h-5 w-5 shrink-0 text-green-700" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-gray-800">{selectedReport.name}</p>
-                  <p className="text-xs text-gray-500">Report selected</p>
+                  <p className="text-xs text-gray-500">{tx("Report selected")}</p>
                 </div>
                 <button
                   type="button"
@@ -1150,15 +1168,15 @@ export default function FertilizerPage() {
                   }}
                   className="ml-auto text-xs font-semibold text-red-600 hover:text-red-700"
                 >
-                  Remove
+                  {tx("Remove")}
                 </button>
               </div>
             )}
 
             <p className="mt-4 text-xs leading-5 text-gray-500">
               {selectedReport
-                ? "The report is not read automatically. Please type its values in the form above."
-                : "Supported formats: PDF, JPG and PNG."}
+                ? tx("The report is not read automatically. Please type its values in the form above.")
+                : tx("Supported formats: PDF, JPG and PNG.")}
             </p>
           </section>
 
