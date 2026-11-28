@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Bot, Send, Square, AlertTriangle, BookOpen, Trash2 } from "lucide-react";
-import { useLanguage } from "@/lib/LanguageContext";
+import { Bot, Send, Square, AlertTriangle, BookOpen, Trash2, Mic, MicOff, Sprout } from "lucide-react";
+import { useActiveCrop } from "@/lib/ActiveCropContext";
+import { translateCropLabel, useLanguage } from "@/lib/LanguageContext";
 import { streamAdvice, type AdvisorResult } from "@/lib/advisorStream";
 import {
   clearHistory,
@@ -21,15 +22,29 @@ type Phase = "idle" | "waiting" | "streaming" | "error";
 type ChatItem = HistoryMessage & { local?: boolean };
 
 const PAGE_SIZE = 30;
-const SUGGESTIONS = [
-  "When should I grow wheat?",
-  "Give me some schemes for agriculture.",
-  "Give me some fertilization tips.",
-  "How to deal with pests?",
-];
+
+type SpeechRecognitionInstance = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+};
+
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionInstance;
+  webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+};
 
 function FarmAdvisorChat() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
+  const { activeCrop } = useActiveCrop();
+  const searchParams = useSearchParams();
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
 
   // ── saved thread ──────────────────────────────────────────────────────────
@@ -87,7 +102,10 @@ function FarmAdvisorChat() {
   }, []);
 
   useEffect(() => {
-    void loadInitial();
+    const timer = setTimeout(() => {
+      void loadInitial();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadInitial]);
 
   const loadOlder = async () => {
@@ -146,6 +164,61 @@ function FarmAdvisorChat() {
     if (el.scrollTop < 60 && hasMore && !loadingOlder && !loadingInitial) void loadOlder();
   };
 
+  const toggleVoiceInput = useCallback(() => {
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    const win = typeof window !== "undefined" ? (window as unknown as SpeechRecognitionWindow) : null;
+    const SpeechRecognitionCtor = win?.SpeechRecognition || win?.webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) {
+      setNotice(t("advisor.voice_unsupported", "Voice input is not supported in this browser. You can type your question below."));
+      return;
+    }
+
+    const rec = new SpeechRecognitionCtor();
+    rec.lang = language === "hi" ? "hi-IN" : language === "pa" ? "pa-IN" : "en-IN";
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((r) => r[0]?.transcript || "")
+        .join(" ")
+        .trim();
+      setQuery(transcript);
+    };
+    rec.onerror = () => {
+      setListening(false);
+      setNotice(t("advisor.voice_retry", "Could not hear clearly. Please try again or type your question."));
+    };
+    rec.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  }, [language, listening, t]);
+
+  const initialHandledRef = useRef(false);
+  useEffect(() => {
+    if (initialHandledRef.current || loadingInitial) return;
+    const initialQ = searchParams.get("q");
+    const wantVoice = searchParams.get("voice") === "1";
+    if (initialQ && initialQ.trim()) {
+      initialHandledRef.current = true;
+      const timer = setTimeout(() => setQuery(initialQ), 0);
+      return () => clearTimeout(timer);
+    } else if (wantVoice) {
+      initialHandledRef.current = true;
+      const timer = setTimeout(() => toggleVoiceInput(), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [loadingInitial, searchParams, toggleVoiceInput]);
+
   // ── asking ────────────────────────────────────────────────────────────────
   const addLocal = (m: Omit<ChatItem, "id" | "created_at" | "local">) =>
     setItems((prev) => [
@@ -171,7 +244,12 @@ function FarmAdvisorChat() {
     setError("");
 
     await streamAdvice(
-      { query: q, language },
+      {
+        query: q,
+        language,
+        farm_id: activeCrop?.farm_id ?? undefined,
+        crop: activeCrop?.crop_name,
+      },
       {
         onStatus: setStatus,
         onToken: (t) => {
@@ -210,7 +288,7 @@ function FarmAdvisorChat() {
       await deleteMessage(m.id);
     } catch {
       setItems(snapshot);
-      setNotice("Could not delete that message. Check your connection and try again.");
+      setNotice(t("advisor.delete_failed", "Could not delete that message. Check your connection and try again."));
     }
   };
 
@@ -222,35 +300,48 @@ function FarmAdvisorChat() {
       setHasMore(false);
       setNextBefore(null);
     } catch {
-      setNotice("Could not clear the chat. Check your connection and try again.");
+      setNotice(t("advisor.clear_failed", "Could not clear the chat. Check your connection and try again."));
     }
   };
 
+  const localizedSuggestions = [
+    t("advisor.sug1", "When should I grow wheat?"),
+    t("advisor.sug2", "Give me some schemes for agriculture."),
+    t("advisor.sug3", "Give me some fertilization tips."),
+    t("advisor.sug4", "How to deal with pests?"),
+  ];
+
   const showEmpty = !loadingInitial && items.length === 0 && phase === "idle";
-  let prevDay = "";
 
   return (
     <div className="p-4 md:p-8 flex flex-col h-full min-h-0">
       {/* header */}
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2 mb-1">
-            <Bot className="text-green-600" /> Ask KisanAI
-          </h1>
-          <p className="text-gray-600">Have a question about your farm? Ask in simple language.</p>
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              <Bot className="text-green-600" /> {t("advisor.title", "Ask KisanAI")}
+            </h1>
+            {activeCrop && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-bold text-green-800">
+                <Sprout size={12} /> {translateCropLabel(activeCrop.crop_name, language)}
+              </span>
+            )}
+          </div>
+          <p className="text-gray-600">{t("advisor.subtitle", "Have a question about your farm? Ask in simple language.")}</p>
         </div>
         {items.length > 0 && !confirmClear && (
           <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
-            <Trash2 size={16} className="mr-1" /> Clear chat
+            <Trash2 size={16} className="mr-1" /> {t("advisor.clear_chat", "Clear chat")}
           </Button>
         )}
       </div>
 
       {confirmClear && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          <span className="flex-1">Delete all saved messages? This cannot be undone.</span>
-          <Button size="sm" onClick={doClear}>Delete all</Button>
-          <Button size="sm" variant="outline" onClick={() => setConfirmClear(false)}>Keep chat</Button>
+          <span className="flex-1">{t("advisor.confirm_clear", "Delete all saved messages? This cannot be undone.")}</span>
+          <Button size="sm" onClick={doClear}>{t("advisor.delete_all", "Delete all")}</Button>
+          <Button size="sm" variant="outline" onClick={() => setConfirmClear(false)}>{t("advisor.keep_chat", "Keep chat")}</Button>
         </div>
       )}
 
@@ -261,7 +352,7 @@ function FarmAdvisorChat() {
           role="status"
           className="mb-3 w-full text-left rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
         >
-          {notice} <span className="underline">Dismiss</span>
+          {notice} <span className="underline">{t("advisor.dismiss", "Dismiss")}</span>
         </button>
       )}
 
@@ -271,13 +362,13 @@ function FarmAdvisorChat() {
         onScroll={onScroll}
         role="log"
         aria-live="polite"
-        aria-label="Chat with KisanAI"
+        aria-label={t("advisor.title", "Ask KisanAI")}
         className="flex-1 min-h-0 overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 p-3 md:p-4"
       >
         {loadingInitial && (
           <div className="flex flex-col items-center gap-3 py-12 text-gray-500 text-sm">
             <div className="animate-spin text-green-500"><Bot size={28} /></div>
-            Loading your chat...
+            {t("advisor.loading_chat", "Loading your chat...")}
           </div>
         )}
 
@@ -285,10 +376,10 @@ function FarmAdvisorChat() {
           <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             <AlertTriangle size={18} className="shrink-0 mt-0.5" />
             <div className="flex-1">
-              <span className="font-bold block mb-0.5">Your saved chat could not be loaded</span>
+              <span className="font-bold block mb-0.5">{t("advisor.history_error", "Your saved chat could not be loaded")}</span>
               {historyError}
               <div className="mt-2">
-                <Button size="sm" variant="outline" onClick={() => void loadInitial()}>Try again</Button>
+                <Button size="sm" variant="outline" onClick={() => void loadInitial()}>{t("advisor.try_again", "Try again")}</Button>
               </div>
             </div>
           </div>
@@ -297,7 +388,7 @@ function FarmAdvisorChat() {
         {hasMore && !loadingInitial && (
           <div className="mb-3 text-center">
             <Button size="sm" variant="ghost" onClick={() => void loadOlder()} disabled={loadingOlder}>
-              {loadingOlder ? "Loading..." : "Load older messages"}
+              {loadingOlder ? t("advisor.loading", "Loading...") : t("advisor.load_older", "Load older messages")}
             </Button>
           </div>
         )}
@@ -305,10 +396,10 @@ function FarmAdvisorChat() {
         {showEmpty && (
           <div className="flex flex-col items-center text-center py-8">
             <div className="text-green-600 mb-3"><Bot size={36} /></div>
-            <p className="font-medium text-gray-800 mb-1">Ask your first question</p>
-            <p className="text-sm text-gray-500 mb-5">Your questions and answers are saved here, so you can read them again later.</p>
+            <p className="font-medium text-gray-800 mb-1">{t("advisor.first_q_title", "Ask your first question")}</p>
+            <p className="text-sm text-gray-500 mb-5">{t("advisor.first_q_sub", "Your questions and answers are saved here, so you can read them again later.")}</p>
             <div className="flex w-full max-w-md flex-col gap-2">
-              {SUGGESTIONS.map((q) => (
+              {localizedSuggestions.map((q) => (
                 <button
                   key={q}
                   onClick={() => void ask(q)}
@@ -322,11 +413,11 @@ function FarmAdvisorChat() {
         )}
 
         <div className="flex flex-col gap-2">
-          {items.map((m) => {
+          {items.map((m, idx) => {
             const when = parseServerDate(m.created_at);
             const key = dayKey(when);
-            const showDay = key !== prevDay;
-            prevDay = key;
+            const prevKey = idx > 0 ? dayKey(parseServerDate(items[idx - 1].created_at)) : "";
+            const showDay = key !== prevKey;
             return (
               <div key={m.id} className="flex flex-col gap-2">
                 {showDay && (
@@ -351,9 +442,9 @@ function FarmAdvisorChat() {
                 ))}
               </div>
               {status === "loading"
-                ? "KisanAI is waking up. The first answer can take a minute..."
-                : "KisanAI is preparing your advice..."}
-              <div><Button variant="ghost" size="sm" className="mt-2" onClick={stop}>Cancel</Button></div>
+                ? t("advisor.waking_up", "KisanAI is waking up. The first answer can take a minute...")
+                : t("advisor.preparing", "KisanAI is preparing your advice...")}
+              <div><Button variant="ghost" size="sm" className="mt-2" onClick={stop}>{t("advisor.cancel", "Cancel")}</Button></div>
             </div>
           )}
 
@@ -363,7 +454,7 @@ function FarmAdvisorChat() {
                 {liveText}
                 <span className="inline-block w-2 h-4 bg-green-600 ml-0.5 align-middle animate-pulse" />
               </p>
-              <Button variant="ghost" size="sm" className="mt-2" onClick={stop}>Stop</Button>
+              <Button variant="ghost" size="sm" className="mt-2" onClick={stop}>{t("advisor.stop", "Stop")}</Button>
             </div>
           )}
 
@@ -372,13 +463,13 @@ function FarmAdvisorChat() {
               <div className="flex gap-2">
                 <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block mb-0.5">KisanAI could not answer</span>
+                  <span className="font-bold block mb-0.5">{t("advisor.could_not_answer", "KisanAI could not answer")}</span>
                   {error}
                 </div>
               </div>
               <div className="flex gap-2 mt-3">
-                <Button size="sm" onClick={() => void ask(lastAsked, true)}>Try again</Button>
-                <Button size="sm" variant="outline" onClick={() => setPhase("idle")}>Dismiss</Button>
+                <Button size="sm" onClick={() => void ask(lastAsked, true)}>{t("advisor.try_again", "Try again")}</Button>
+                <Button size="sm" variant="outline" onClick={() => setPhase("idle")}>{t("advisor.dismiss", "Dismiss")}</Button>
               </div>
             </div>
           )}
@@ -386,35 +477,62 @@ function FarmAdvisorChat() {
       </div>
 
       {/* composer: always visible, like a chat app */}
-      <div className="pt-3 relative">
-        <input
-          type="text"
-          className="w-full p-4 pr-14 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 shadow-sm disabled:bg-gray-100"
-          placeholder={busy ? "KisanAI is answering..." : "Ask anything..."}
-          aria-label="Your question"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void ask(query)}
-          disabled={busy}
-        />
-        {busy ? (
-          <button
-            className="absolute right-2 top-5 p-2 text-red-600 hover:bg-red-50 rounded-xl"
-            onClick={stop}
-            aria-label="Stop answering"
-          >
-            <Square size={20} />
-          </button>
-        ) : (
-          <button
-            className="absolute right-2 top-5 p-2 text-green-600 hover:bg-green-50 rounded-xl disabled:opacity-40"
-            onClick={() => void ask(query)}
-            disabled={!query.trim()}
-            aria-label="Send"
-          >
-            <Send size={20} />
-          </button>
-        )}
+      <div className="pt-3 relative flex items-center gap-2">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            className="w-full p-4 pr-24 rounded-2xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-green-500 shadow-sm disabled:bg-gray-100"
+            placeholder={
+              listening
+                ? t("advisor.listening", "Listening... speak your question")
+                : busy
+                ? t("advisor.answering", "KisanAI is answering...")
+                : activeCrop
+                ? `${t("advisor.ask_about", "Ask about")} ${translateCropLabel(activeCrop.crop_name, language)}...`
+                : t("advisor.placeholder", "Ask your question...")
+            }
+            aria-label={t("advisor.placeholder", "Ask your question...")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && void ask(query)}
+            disabled={busy}
+          />
+          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            {!busy && (
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                aria-label={listening ? t("advisor.stop", "Stop") : t("advisor.listening", "Listening... speak your question")}
+                title={listening ? t("advisor.stop", "Stop") : t("advisor.listening", "Listening... speak your question")}
+                className={`p-2 rounded-xl transition-colors ${
+                  listening
+                    ? "bg-red-50 text-red-600 animate-pulse"
+                    : "text-gray-500 hover:bg-gray-100 hover:text-green-700"
+                }`}
+              >
+                {listening ? <MicOff size={19} /> : <Mic size={19} />}
+              </button>
+            )}
+            {busy ? (
+              <button
+                className="p-2 text-red-600 hover:bg-red-50 rounded-xl"
+                onClick={stop}
+                aria-label={t("advisor.stop", "Stop")}
+              >
+                <Square size={20} />
+              </button>
+            ) : (
+              <button
+                className="p-2 text-green-600 hover:bg-green-50 rounded-xl disabled:opacity-40"
+                onClick={() => void ask(query)}
+                disabled={!query.trim()}
+                aria-label="Send"
+              >
+                <Send size={20} />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -423,11 +541,12 @@ function FarmAdvisorChat() {
 // ─────────────────────────────── bubbles ───────────────────────────────
 
 function DeleteButton({ item, onDelete }: { item: ChatItem; onDelete: () => void }) {
+  const { t } = useLanguage();
   if (item.local) return null; // not saved yet: nothing to delete on the server
   return (
     <button
       onClick={onDelete}
-      aria-label="Delete this message"
+      aria-label={t("advisor.delete_aria", "Delete message")}
       className="p-0.5 text-gray-400 hover:text-red-600 focus:text-red-600"
     >
       <Trash2 size={13} />
@@ -436,10 +555,11 @@ function DeleteButton({ item, onDelete }: { item: ChatItem; onDelete: () => void
 }
 
 function UserBubble({ item, time, onDelete }: { item: ChatItem; time: string; onDelete: () => void }) {
+  const { t } = useLanguage();
   return (
     <div className="self-end max-w-[85%] rounded-2xl rounded-br-md bg-green-600 px-4 py-2 text-white">
       {item.unreadable ? (
-        <p className="text-sm italic text-green-100">This message cannot be shown.</p>
+        <p className="text-sm italic text-green-100">{t("advisor.unreadable", "This message cannot be shown.")}</p>
       ) : (
         <p className="text-sm whitespace-pre-wrap break-words">{item.text}</p>
       )}
@@ -452,11 +572,12 @@ function UserBubble({ item, time, onDelete }: { item: ChatItem; time: string; on
 }
 
 function AdvisorBubble({ item, time, onDelete }: { item: ChatItem; time: string; onDelete: () => void }) {
+  const { t } = useLanguage();
   const a = item.advice;
   if (item.unreadable || !a) {
     return (
       <div className="self-start max-w-[85%] rounded-2xl rounded-bl-md border border-gray-200 bg-white px-4 py-2">
-        <p className="text-sm italic text-gray-500">This message cannot be shown.</p>
+        <p className="text-sm italic text-gray-500">{t("advisor.unreadable", "This message cannot be shown.")}</p>
         <div className="mt-1 flex items-center justify-end gap-2 text-[11px] text-gray-400">
           <span>{time}</span>
           <DeleteButton item={item} onDelete={onDelete} />
@@ -478,14 +599,14 @@ function AdvisorBubble({ item, time, onDelete }: { item: ChatItem; time: string;
 
       {a.reason && (
         <div className="mb-3">
-          <div className="text-sm font-bold text-green-900 mb-0.5">Why?</div>
+          <div className="text-sm font-bold text-green-900 mb-0.5">{t("advisor.why", "Why?")}</div>
           <p className="text-green-800 text-sm leading-relaxed">{a.reason}</p>
         </div>
       )}
 
       {actions.length > 0 && (
         <div className="mb-3">
-          <div className="text-sm font-bold text-green-900 mb-1">What to do</div>
+          <div className="text-sm font-bold text-green-900 mb-1">{t("advisor.what_to_do", "What to do")}</div>
           <ul className="list-disc pl-5 text-sm text-green-800 space-y-1">
             {actions.map((act, i) => <li key={i}>{act}</li>)}
           </ul>
@@ -496,7 +617,7 @@ function AdvisorBubble({ item, time, onDelete }: { item: ChatItem; time: string;
         <div className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-amber-800 border border-amber-200">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />
           <div className="text-sm">
-            <span className="font-bold block mb-0.5">Keep an eye on</span>
+            <span className="font-bold block mb-0.5">{t("advisor.watch_out", "Keep an eye on")}</span>
             {watch}
           </div>
         </div>
@@ -505,13 +626,13 @@ function AdvisorBubble({ item, time, onDelete }: { item: ChatItem; time: string;
       {a.sources && a.sources.length > 0 && (
         <div className="mt-3 flex items-start gap-2 text-xs text-green-700">
           <BookOpen size={14} className="shrink-0 mt-0.5" />
-          <span>Based on: {a.sources.join(", ")}</span>
+          <span>{t("advisor.based_on", "Based on:")} {a.sources.join(", ")}</span>
         </div>
       )}
 
       {a.generated_by === "local-llm" && (
         <p className="mt-2 text-xs text-gray-500">
-          AI-generated advice. For pesticide or fertilizer doses, please confirm with your local agriculture officer or KVK.
+          {t("advisor.ai_disclaimer", "AI-generated advice. For pesticide or fertilizer doses, please confirm with your local agriculture officer or KVK.")}
         </p>
       )}
 
@@ -522,9 +643,15 @@ function AdvisorBubble({ item, time, onDelete }: { item: ChatItem; time: string;
     </div>
   );
 }
+
+function AdvisorSuspenseFallback() {
+  const { t } = useLanguage();
+  return <div className="p-8 text-center text-gray-500">{t("advisor.loading_page", "Loading Advisor...")}</div>;
+}
+
 export default function FarmAdvisor() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-gray-500">Loading Advisor...</div>}>
+    <Suspense fallback={<AdvisorSuspenseFallback />}>
       <FarmAdvisorChat />
     </Suspense>
   );

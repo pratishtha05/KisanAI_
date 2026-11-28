@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useActiveCrop } from "@/lib/ActiveCropContext";
 import { translateDiseaseText } from "@/lib/diseaseTranslations";
 
 type Result = {
@@ -48,6 +49,7 @@ const normalizeCrop = (crop: string) => crop.trim();
 
 export default function DiseaseDetectionPage() {
   const { t, language } = useLanguage();
+  const { activeCrop } = useActiveCrop();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -58,6 +60,25 @@ export default function DiseaseDetectionPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Sync crop selection from URL ?crop=... (Camera quick action) or global activeCrop tab
+  useEffect(() => {
+    const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const rawCrop = params?.get("crop") || activeCrop?.crop_name || "";
+    if (!rawCrop) return;
+    const lower = rawCrop.toLowerCase();
+    const matched = CROPS.find(
+      (c) => lower.includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(lower)
+    );
+    if (matched) {
+      const timer = setTimeout(() => {
+        setSelectedCrop(matched.name);
+        setResult(null);
+        setError("");
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [activeCrop?.id, activeCrop?.crop_name]);
 
   const handleFile = (selectedFile: File | undefined) => {
     if (!selectedFile) return;

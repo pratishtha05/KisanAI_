@@ -174,7 +174,7 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
           {loadError && (
             <p className="mb-3 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
               <AlertTriangle size={16} aria-hidden /> {loadError}
-              <button className="ml-auto font-semibold underline" onClick={retryLoad}>Retry</button>
+              <button className="ml-auto font-semibold underline" onClick={retryLoad}>{t("schemes.retry", "Try again")}</button>
             </p>
           )}
           {data && !data.encryption_available && (
@@ -189,7 +189,7 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
             </p>
           )}
 
-          {!data && !loadError && <p className="py-6 text-center text-sm text-gray-500">Loading…</p>}
+          {!data && !loadError && <p className="py-6 text-center text-sm text-gray-500">{t("schemes.loading", "Loading…")}</p>}
 
           {data && (
             <div className="space-y-6">
@@ -228,7 +228,7 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
                 <Button onClick={() => void onSave()} disabled={saving || !data.encryption_available}>
                   {saving ? t("schemes.saving", "Saving…") : t("schemes.save", "Save and update my matches")}
                 </Button>
-                <span className="text-sm text-gray-500">{answeredCount} / {data.questions.length} answered</span>
+                <span className="text-sm text-gray-500">{answeredCount} / {data.questions.length} {t("schemes.answered", "answered")}</span>
                 {(Object.keys(data.answers).length > 0) && (
                   <button type="button" onClick={() => void onErase()} disabled={saving}
                     className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:underline disabled:opacity-50">

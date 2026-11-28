@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useActiveCrop } from "@/lib/ActiveCropContext";
 import {
   translateBackendText,
   translateCropStage,
@@ -80,6 +81,7 @@ type IrrigationRecord = {
 
 export default function IrrigationPage() {
   const { language } = useLanguage();
+  const { activeCrop, loadingCrops } = useActiveCrop();
   const currentLanguage = language as IrrigationLanguage;
 
   const it = (key: IrrigationTranslationKey) =>
@@ -139,10 +141,12 @@ export default function IrrigationPage() {
   };
 
   useEffect(() => {
+    if (loadingCrops) return;
     const fetchFarm = async () => {
       try {
         setLoading(true);
         setError(null);
+        setNoFarm(false);
 
         const farmRes = await api.get("/farms/");
         const farms: Farm[] = farmRes.data;
@@ -152,7 +156,10 @@ export default function IrrigationPage() {
           return;
         }
 
-        const selectedFarm = farms[0];
+        const selectedFarm =
+          (activeCrop?.farm_id
+            ? farms.find((f) => f.id === activeCrop.farm_id)
+            : undefined) || farms[0];
         setFarm(selectedFarm);
         await fetchRecommendation(selectedFarm);
       } catch (err: any) {
@@ -166,8 +173,8 @@ export default function IrrigationPage() {
       }
     };
 
-    fetchFarm();
-  }, []);
+    void fetchFarm();
+  }, [activeCrop?.id, activeCrop?.farm_id, loadingCrops]);
 
   // Load locally stored irrigation history for the selected farm.
   // If no local history exists, seed it with the latest date

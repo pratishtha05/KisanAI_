@@ -18,6 +18,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import api from "@/lib/api";
+import { useActiveCrop } from "@/lib/ActiveCropContext";
 import {
   translateWeatherTerm,
   translateCrop,
@@ -40,28 +41,44 @@ export default function WeatherPage() {
   const [noFarm, setNoFarm] = useState(false);
 
   const { language, t } = useLanguage();
+  const { activeCrop, loadingCrops } = useActiveCrop();
 
   useEffect(() => {
+    if (loadingCrops) return;
+    let alive = true;
+
     const fetchWeather = async () => {
       try {
-        const farmRes = await api.get("/farms/");
-        const farms = farmRes.data;
+        setLoading(true);
+        setError(false);
+        setNoFarm(false);
 
-        if (!farms || farms.length === 0) {
-          setNoFarm(true);
-          return;
+        let selectedFarm: any = null;
+        if (activeCrop) {
+          selectedFarm = {
+            id: activeCrop.farm_id ?? activeCrop.id,
+            crop: activeCrop.crop_name,
+            stage: activeCrop.stage_name,
+            latitude: activeCrop.latitude ?? 28.6139,
+            longitude: activeCrop.longitude ?? 77.209,
+          };
+        } else {
+          const farmRes = await api.get("/farms/");
+          const farms = farmRes.data;
+
+          if (!farms || farms.length === 0) {
+            if (alive) setNoFarm(true);
+            return;
+          }
+
+          selectedFarm = {
+            ...farms[0],
+            latitude: farms[0].latitude ?? 28.6139,
+            longitude: farms[0].longitude ?? 77.209,
+          };
         }
 
-        const selectedFarm = farms[0];
-        setFarm(selectedFarm);
-
-        if (
-          selectedFarm.latitude == null ||
-          selectedFarm.longitude == null
-        ) {
-          setError(true);
-          return;
-        }
+        if (alive) setFarm(selectedFarm);
 
         const weatherRes = await api.get("/weather/intelligence", {
           params: {
@@ -72,17 +89,20 @@ export default function WeatherPage() {
           },
         });
 
-        setData(weatherRes.data);
+        if (alive) setData(weatherRes.data);
       } catch (err) {
         console.error("Weather intelligence error:", err);
-        setError(true);
+        if (alive) setError(true);
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     };
 
-    fetchWeather();
-  }, []);
+    void fetchWeather();
+    return () => {
+      alive = false;
+    };
+  }, [activeCrop, loadingCrops]);
 
   if (loading) {
     return (

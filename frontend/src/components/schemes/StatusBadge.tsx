@@ -1,6 +1,9 @@
+"use client";
+
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DeadlineInfo, Verdict } from "@/lib/schemes";
+import { useLanguage } from "@/lib/LanguageContext";
 
 const VERDICT_STYLE: Record<Verdict, { cls: string; Icon: typeof CheckCircle2 }> = {
   eligible: { cls: "bg-green-100 text-green-800 border-green-200", Icon: CheckCircle2 },
@@ -40,10 +43,11 @@ export function DeadlineChip({ deadline }: { deadline: DeadlineInfo }) {
 }
 
 export function LimitedChip({ note }: { note?: string }) {
+  const { t } = useLanguage();
   return (
     <span title={note} className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-800">
       <AlertTriangle size={13} aria-hidden />
-      Limited availability
+      {t("schemes.limited", "Limited availability")}
     </span>
   );
 }

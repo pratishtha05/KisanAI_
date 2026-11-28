@@ -12,3 +12,4 @@ class User(Base):
     
     profile = relationship("FarmerProfile", back_populates="user", uselist=False)
     farms = relationship("Farm", back_populates="user")
+    crops = relationship("FarmerCrop", back_populates="farmer", cascade="all, delete-orphan")

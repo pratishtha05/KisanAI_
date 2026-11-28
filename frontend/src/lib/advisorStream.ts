@@ -14,6 +14,7 @@ export interface AdvisorRequest {
   query: string;
   language?: string;
   farm_id?: number;
+  crop?: string;
 }
 
 export interface AdvisorHandlers {

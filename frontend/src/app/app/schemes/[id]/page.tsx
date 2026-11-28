@@ -252,7 +252,7 @@ export default function SchemeDetailPage() {
           <p>
             {t("schemes.checked", "Information last checked")}: {scheme.last_verified}.{" "}
             {scheme.sources.map((s, i) => (
-              <a key={s} href={s} target="_blank" rel="noopener noreferrer" className="underline">{i === 0 ? "Source" : `Source ${i + 1}`}{i < scheme.sources.length - 1 ? ", " : ""}</a>
+              <a key={s} href={s} target="_blank" rel="noopener noreferrer" className="underline">{i === 0 ? t("schemes.source", "Source") : `${t("schemes.source", "Source")} ${i + 1}`}{i < scheme.sources.length - 1 ? ", " : ""}</a>
             ))}
           </p>
         </footer>

@@ -1,6 +1,8 @@
-import { BottomNav } from "@/components/layout/BottomNav";
 import { DesktopNav } from "@/components/layout/DesktopNav";
 import { TopBar } from "@/components/layout/TopBar";
+import { BottomQuickBar } from "@/components/layout/BottomQuickBar";
+import { AddCropModal } from "@/components/crops/AddCropModal";
+import { ActiveCropProvider } from "@/lib/ActiveCropContext";
 
 export default function AppLayout({
   children,
@@ -8,15 +10,18 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <DesktopNav />
-      <main className="flex-1 pb-20 md:pb-0 overflow-y-auto w-full relative">
-        <TopBar />
-        <div className="mx-auto w-full">
-          {children}
-        </div>
-      </main>
-      <BottomNav />
-    </div>
+    <ActiveCropProvider>
+      <div className="flex h-screen overflow-hidden bg-gray-50">
+        <DesktopNav />
+        <main className="flex-1 h-full overflow-y-auto w-full relative flex flex-col">
+          <TopBar />
+          <div className="flex-1 flex flex-col w-full pb-2">
+            {children}
+          </div>
+          <BottomQuickBar />
+        </main>
+        <AddCropModal />
+      </div>
+    </ActiveCropProvider>
   );
 }

@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     WEATHER_MODE: str = "mock"
     WEATHER_API_KEY: str = ""
 
+    # Mandi Prices
+    MANDI_MODE: str = "hybrid"
+    MANDI_API_KEY: str = ""
+
     # --- Farm advisor LLM ---
     LLM_MODE: str = "mock"                     # "mock" | "local"
     LLM_MODEL: str = "small"                   # "small" = 0.5B | "medium" = 1.5B

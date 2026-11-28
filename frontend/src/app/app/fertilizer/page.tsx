@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useActiveCrop } from "@/lib/ActiveCropContext";
 import { translateFertilizerText as tr, formatLocalizedNumber } from "@/lib/fertilizerTranslations";
 
 /* ----------------------------- Types ----------------------------- */
@@ -382,6 +383,7 @@ function NutrientGrid({ values, language = "en" }: { values?: NutrientMap | null
 
 export default function FertilizerPage() {
   const { language: appLanguage } = useLanguage();
+  const { activeCrop, loadingCrops } = useActiveCrop();
   const language = (appLanguage === "hi" || appLanguage === "pa" ? appLanguage : "en") as "en" | "hi" | "pa";
   const tx = (value: string) => tr(value, language);
   const [farms, setFarms] = useState<Farm[]>([]);
@@ -422,6 +424,7 @@ export default function FertilizerPage() {
   /* ------------------------- API calls -------------------------- */
 
   useEffect(() => {
+    if (loadingCrops) return;
     let active = true;
 
     const loadFarms = async () => {
@@ -437,7 +440,13 @@ export default function FertilizerPage() {
           : response.data?.farms ?? response.data?.items ?? [];
 
         setFarms(farmList);
-        if (farmList.length > 0) setSelectedFarmId(String(farmList[0].id));
+        if (farmList.length > 0) {
+          const matching =
+            activeCrop?.farm_id
+              ? farmList.find((f) => f.id === activeCrop.farm_id)
+              : undefined;
+          setSelectedFarmId(String((matching ?? farmList[0]).id));
+        }
       } catch (err) {
         console.error("Failed to load farms:", err);
         if (active) setError(tr("Unable to load your farms. Please try again.", language));
@@ -446,11 +455,11 @@ export default function FertilizerPage() {
       }
     };
 
-    loadFarms();
+    void loadFarms();
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeCrop?.id, activeCrop?.farm_id, loadingCrops]);
 
   // Load advice and reset the form whenever the selected farm changes.
   useEffect(() => {

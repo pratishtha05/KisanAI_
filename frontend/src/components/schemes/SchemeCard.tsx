@@ -58,7 +58,9 @@ export function SchemeCard({ scheme }: { scheme: SchemeSummary }) {
             <HelpCircle size={15} aria-hidden />
             {t("schemes.answer_n", "Answer {n} to confirm").replace(
               "{n}",
-              scheme.missing_info.length === 1 ? "1 question" : `${scheme.missing_info.length} questions`
+              scheme.missing_info.length === 1
+                ? t("schemes.one_question", "1 question")
+                : t("schemes.n_questions", "{count} questions").replace("{count}", String(scheme.missing_info.length))
             )}
           </p>
         )}

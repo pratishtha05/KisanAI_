@@ -5,7 +5,8 @@ import { AlertTriangle, ArrowRight, CalendarClock, ChevronDown, Landmark, ListCh
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/lib/LanguageContext";
+import { translateCropLabel, useLanguage } from "@/lib/LanguageContext";
+import { useActiveCrop } from "@/lib/ActiveCropContext";
 import {
   describeError, fetchRecommendations, isAbort, searchSchemes,
   type Recommendations, type SchemeSummary,
@@ -27,7 +28,8 @@ function SectionTitle({ children, count }: { children: React.ReactNode; count?: 
 }
 
 export default function SchemesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { activeCrop } = useActiveCrop();
   const [recs, setRecs] = useState<Recommendations | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);   // "" = failed without a server message
@@ -90,9 +92,17 @@ export default function SchemesPage() {
       <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8">
         {/* Header */}
         <header className="mb-6">
-          <div className="mb-2 flex items-center gap-2">
-            <div className="rounded-xl bg-green-100 p-2 text-green-700"><Landmark size={21} aria-hidden /></div>
-            <span className="text-sm font-medium text-green-700">{t("schemes.kicker", "Government schemes")}</span>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="rounded-xl bg-green-100 p-2 text-green-700"><Landmark size={21} aria-hidden /></div>
+              <span className="text-sm font-medium text-green-700">{t("schemes.kicker", "Government schemes")}</span>
+            </div>
+            {activeCrop && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-green-800">
+                <Sprout size={13} aria-hidden />
+                {translateCropLabel(activeCrop.crop_name, language)}
+              </span>
+            )}
           </div>
           <h1>{t("schemes.title", "Schemes for you")}</h1>
           <p className="mt-1.5 text-sm text-gray-500 md:text-base">
@@ -127,7 +137,7 @@ export default function SchemesPage() {
             {results && results.length === 0 && !searching && (
               <Card className="p-6 text-center">
                 <p className="font-semibold text-gray-900">{t("schemes.none", "No scheme matched your search.")}</p>
-                <p className="mt-1 text-sm text-gray-500">Try a topic like “insurance”, “loan”, “pension”, “drip” or a scheme name.</p>
+                <p className="mt-1 text-sm text-gray-500">{t("schemes.none_hint", "Try a topic like “insurance”, “loan”, “pension”, “drip” or a scheme name.")}</p>
               </Card>
             )}
             {results && results.length > 0 && (
@@ -152,8 +162,8 @@ export default function SchemesPage() {
               <p className="text-base font-semibold leading-relaxed text-green-950 md:text-lg">{a.headline}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 {ctx.state && <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-gray-700"><MapPin size={14} className="text-green-600" aria-hidden />{[ctx.district, ctx.state].filter(Boolean).join(", ")}</span>}
-                {ctx.crops.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-gray-700"><Sprout size={14} className="text-green-600" aria-hidden />{ctx.crops.join(", ")}</span>}
-                {ctx.land_acres !== null && <span className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-gray-700">{ctx.land_acres} acres{ctx.land_class ? ` · ${ctx.land_class.replace("_", "-")} farmer` : ""}</span>}
+                {ctx.crops.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-gray-700"><Sprout size={14} className="text-green-600" aria-hidden />{ctx.crops.map((c) => translateCropLabel(c, language)).join(", ")}</span>}
+                {ctx.land_acres !== null && <span className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-gray-700">{ctx.land_acres} {t("schemes.acres", "acres")}{ctx.land_class ? ` · ${ctx.land_class.replace("_", "-")}` : ""}</span>}
               </div>
               <div className="mt-4">
                 <div className="mb-1 flex justify-between text-xs font-medium text-green-900">
@@ -210,7 +220,7 @@ export default function SchemesPage() {
                   <Card className="p-4 md:p-5">
                     <h3 className="mb-2 flex items-center gap-2 font-bold text-gray-900"><ListChecks size={18} className="text-green-700" aria-hidden />{t("schemes.do_first", "Do these first")}</h3>
                     <ul className="space-y-2 text-sm text-gray-700">
-                      {a.do_first.map((d) => <li key={d.label}><span className="font-semibold">{d.label}</span><span className="text-gray-500"> (for {d.for})</span><br />{d.message}</li>)}
+                      {a.do_first.map((d) => <li key={d.label}><span className="font-semibold">{d.label}</span><span className="text-gray-500"> ({t("schemes.for", "for")} {d.for})</span><br />{d.message}</li>)}
                     </ul>
                   </Card>
                 )}

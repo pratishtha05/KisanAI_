@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Any, Optional
 
 from app.models.farm import Farm
+from app.modules.crop_insights.stage_utils import compute_crop_progress
 from app.modules.weather.service import get_weather_intelligence
 
 from app.modules.fertilizer.rule_engine import (
@@ -107,6 +108,16 @@ def _build_farm_data(
         land_unit = request.land_unit.strip().lower()
 
     selected_crop = request.crop or farm.crop
+    sowing_date = _as_date(farm.sowing_date)
+    resolved_stage = request.stage
+    if not resolved_stage:
+        if sowing_date is not None:
+            _, resolved_stage, _, _, _ = compute_crop_progress(
+                selected_crop, sowing_date=sowing_date
+            )
+        else:
+            resolved_stage = farm.stage
+
     return FarmData(
         crop=selected_crop,
         location=request.location,
@@ -115,8 +126,8 @@ def _build_farm_data(
 
         variety=request.variety,
         season=request.season,
-        stage=request.stage or farm.stage,
-        sowing_date=_as_date(farm.sowing_date),
+        stage=resolved_stage,
+        sowing_date=sowing_date,
 
         land_size=land_size,
         land_unit=land_unit,

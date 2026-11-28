@@ -96,13 +96,14 @@ async def get_irrigation_recommendation(
 
     engine = IrrigationRuleEngine(farm.crop)  # raises ValueError for unsupported crops
 
+    sowing = _as_date(farm.sowing_date)
     try:
         recommendation = engine.evaluate(
             today=today,
-            sowing_date=_as_date(farm.sowing_date),
+            sowing_date=sowing,
             last_irrigation_date=_as_date(farm.last_irrigation_date),
             soil_type=farm.soil_type,
-            selected_stage=farm.stage,
+            selected_stage=None if sowing is not None else farm.stage,
             soil_feedback=soil_feedback,
             forecast=daily_forecast,
         )
