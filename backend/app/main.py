@@ -27,10 +27,8 @@ from sqlalchemy import inspect, text
 # Create tables
 Base.metadata.create_all(bind=engine)
 
-# Safely ensure newly added columns exist on existing SQLite tables
-def _ensure_sqlite_columns():
-    if "sqlite" not in str(engine.url):
-        return
+# Safely ensure newly added columns exist on existing SQLite or PostgreSQL tables
+def _ensure_farm_columns():
     inspector = inspect(engine)
     if "farms" in inspector.get_table_names():
         cols = {c["name"] for c in inspector.get_columns("farms")}
@@ -40,7 +38,7 @@ def _ensure_sqlite_columns():
             if "sowing_date" not in cols:
                 conn.execute(text("ALTER TABLE farms ADD COLUMN sowing_date DATE"))
 
-_ensure_sqlite_columns()
+_ensure_farm_columns()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
