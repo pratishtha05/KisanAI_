@@ -138,7 +138,138 @@ def normalize_crop_key(crop_name: Optional[str]) -> str:
     for key in CROP_STAGE_DEFINITIONS:
         if key in c:
             return key
+
+    
     return c or "wheat"
+
+
+def normalize_stage_text(stage_name: Optional[str]) -> str:
+    """
+    Normalize a crop-stage label for comparison.
+    This does not translate or change the displayed stage name.
+    """
+    if not stage_name:
+        return ""
+
+    stage = stage_name.strip().lower()
+    stage = stage.replace("&", "and")
+    stage = stage.replace("/", " ")
+    stage = stage.replace("-", " ")
+    stage = stage.replace("_", " ")
+
+    return " ".join(stage.split())
+
+
+
+def get_canonical_stage_id(
+    crop_name: str,
+    stage_name: Optional[str],
+) -> Optional[str]:
+    """
+    Resolve an existing crop-stage label to the canonical
+    stage ID defined in CROP_STAGE_DEFINITIONS.
+    """
+    if not stage_name:
+        return None
+
+    crop_key = normalize_crop_key(crop_name)
+    _, stages = CROP_STAGE_DEFINITIONS.get(
+        crop_key,
+        (DEFAULT_DURATION, DEFAULT_STAGES),
+    )
+
+    normalized_input = normalize_stage_text(stage_name)
+
+    # First check whether the supplied name is an alias.
+    crop_aliases = CROP_STAGE_ALIASES.get(crop_key, {})
+
+    alias_target = crop_aliases.get(normalized_input)
+
+    # If it is an alias, resolve using its canonical display name.
+    if alias_target:
+        normalized_input = normalize_stage_text(alias_target)
+
+    # Match against the authoritative farmer-profile stages.
+    for _, canonical_name, _ in stages:
+        if normalize_stage_text(canonical_name) == normalized_input:
+            return normalize_stage_text(canonical_name).replace(" ", "_")
+
+    # Unknown names must not silently become another stage.
+    return None
+
+
+
+# Alternative names used by existing intelligence modules.
+# Keys are normalized crop names and values map existing labels
+# to the canonical farmer-profile stage labels.
+
+CROP_STAGE_ALIASES = {
+    "wheat": {
+        "heading flowering": "Flowering & Milk Stage",
+        "jointing": "Jointing & Booting",
+        "booting": "Jointing & Booting",
+    },
+    "rice": {
+        "establishment": "Seedling / Transplanting",
+        "transplanting": "Seedling / Transplanting",
+        "nursery": "Seedling / Transplanting",
+        "tillering": "Active Tillering",
+        "flowering": "Flowering / Heading",
+        "heading": "Flowering / Heading",
+        "maturity": "Maturity & Harvest",
+    },
+    "maize": {
+        "establishment": "Emergence",
+        "vegetative": "Vegetative Growth",
+        "tasselling": "Tasseling & Silking",
+        "tasseling": "Tasseling & Silking",
+        "silking": "Tasseling & Silking",
+        "grain filling": "Cob & Grain Filling",
+        "maturity": "Physiological Maturity",
+    },
+    "potato": {
+        "establishment": "Sprouting & Emergence",
+        "emergence": "Sprouting & Emergence",
+        "maturity": "Tuber Maturation",
+    },
+    "tomato": {
+        "establishment": "Transplant Establishment",
+        "transplanting": "Transplant Establishment",
+        "flowering": "Flowering & Fruit Set",
+        "fruit set": "Flowering & Fruit Set",
+        "maturity": "Fruit Ripening & Harvest",
+    },
+    "sugarcane": {
+        "establishment": "Germination",
+        "maturity": "Ripening & Maturity",
+    },
+    "cotton": {
+        "establishment": "Seedling Emergence",
+        "seedling": "Seedling Emergence",
+        "flowering": "Flowering & Boll Set",
+        "maturity": "Boll Opening & Harvest",
+    },
+    "mustard": {
+        "establishment": "Emergence",
+        "vegetative": "Rosette & Stem Elongation",
+        "maturity": "Pod Filling & Maturity",
+    },
+    "apple": {
+        "active growth": "Bud Break & Green Tip",
+        "flowering": "Blossom & Fruit Set",
+        "maturity": "Coloration & Harvest",
+    },
+    "tea": {
+        "active growth": "Active Flush Growth",
+        "flowering": "Peak Plucking Flush",
+        "maturity": "Late Season Maintenance",
+    },
+    "cassava": {
+        "establishment": "Sprouting & Rooting",
+        "root bulking": "Tuber Bulking",
+        "maturity": "Starch Accumulation & Harvest",
+    },
+}
 
 
 def resolve_sowing_date_and_offset(
