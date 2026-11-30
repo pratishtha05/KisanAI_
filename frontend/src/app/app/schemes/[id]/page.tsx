@@ -3,34 +3,39 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  AlertTriangle, ArrowLeft, Building2, CalendarClock, CheckCircle2, ExternalLink,
-  FileText, HelpCircle, Info, Phone, XCircle,
+  AlertTriangle, ArrowLeft, Building2, CalendarClock, CheckCircle2, ChevronDown, ExternalLink,
+  FileText, Gift, HelpCircle, Phone, XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/lib/LanguageContext";
+import { useSchemeText } from "@/lib/useSchemeText";
+import { formatSchemeDate } from "@/lib/schemesTranslations";
 import { describeError, fetchScheme, type MissingInfo, type RuleResult, type SchemeDetail } from "@/lib/schemes";
 import { AnswersPanel } from "@/components/schemes/AnswersPanel";
-import { DeadlineChip, LimitedChip, VerdictBadge } from "@/components/schemes/StatusBadge";
+import { DeadlineChip, LimitedChip, VERDICT_TEXT, VerdictBadge } from "@/components/schemes/StatusBadge";
 
 function Section({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card className="p-4 md:p-6">
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-gray-900 md:text-xl">{icon}{title}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-xl font-bold text-gray-900">{icon}{title}</h2>
       {children}
     </Card>
   );
 }
 
-const RULE_ICON = {
-  pass: <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-green-600" aria-label="Met" />,
-  fail: <XCircle size={18} className="mt-0.5 shrink-0 text-red-600" aria-label="Not met" />,
-  unknown: <HelpCircle size={18} className="mt-0.5 shrink-0 text-amber-600" aria-label="Need more information" />,
-};
+function Bullets({ items, dot = "bg-green-500" }: { items: string[]; dot?: string }) {
+  return (
+    <ul className="space-y-2.5 text-base text-gray-800">
+      {items.map((d) => (
+        <li key={d} className="flex gap-2.5"><span className={cn("mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full", dot)} aria-hidden />{d}</li>
+      ))}
+    </ul>
+  );
+}
 
 export default function SchemeDetailPage() {
-  const { t } = useLanguage();
+  const { tr, language } = useSchemeText();
   const params = useParams<{ id: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
 
@@ -62,21 +67,23 @@ export default function SchemeDetailPage() {
     if (!a) return null;
     if (a.kind === "question") {
       return (
-        <button type="button" className="mt-1 text-sm font-semibold text-green-700 underline"
+        <button type="button" className="mt-1 text-base font-semibold text-green-700 underline"
           onClick={() => { setHighlight([a.field]); setPanelOpen(true); }}>
-          {t("schemes.answer_this", "Answer this question")}
+          {tr("Answer this question")}
         </button>
       );
     }
-    return <Link href="/app/profile" className="mt-1 inline-block text-sm font-semibold text-green-700 underline">{a.label}</Link>;
+    return <Link href="/app/profile" className="mt-1 inline-block text-base font-semibold text-green-700 underline">{tr(a.label)}</Link>;
   };
 
+  // One line per condition: a tick, a cross or a question mark. The long explanations are left out on purpose.
   const renderRule = (r: RuleResult) => (
     <li key={r.id} className="flex gap-3">
-      {RULE_ICON[r.result]}
+      {r.result === "pass" && <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-green-600" aria-label={tr("Met")} />}
+      {r.result === "fail" && <XCircle size={22} className="mt-0.5 shrink-0 text-red-600" aria-label={tr("Not met")} />}
+      {r.result === "unknown" && <HelpCircle size={22} className="mt-0.5 shrink-0 text-amber-600" aria-label={tr("Need more information")} />}
       <div className="min-w-0">
-        <p className="text-sm font-medium text-gray-900">{r.label}</p>
-        <p className={cn("text-sm", r.result === "fail" ? "text-red-700" : r.result === "unknown" ? "text-amber-800" : "text-gray-600")}>{r.message}</p>
+        <p className={cn("text-base font-medium", r.result === "fail" ? "text-red-800" : "text-gray-900")}>{tr(r.label)}</p>
         {r.result === "unknown" && ask(r.ask)}
       </div>
     </li>
@@ -88,11 +95,11 @@ export default function SchemeDetailPage() {
   if (error || !scheme) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <Link href="/app/schemes" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-green-700"><ArrowLeft size={16} aria-hidden />{t("schemes.all", "All schemes")}</Link>
+        <Link href="/app/schemes" className="mb-4 inline-flex items-center gap-1.5 text-base font-medium text-green-700"><ArrowLeft size={18} aria-hidden />{tr("All schemes")}</Link>
         <Card className="p-6 text-center">
           <AlertTriangle className="mx-auto mb-2 text-red-500" aria-hidden />
-          <p>{error?.notFound ? t("schemes.not_found", "We could not find that scheme.") : error?.text || t("schemes.load_error", "Could not load this scheme. Please try again.")}</p>
-          {!error?.notFound && <Button className="mt-4" onClick={retry}>{t("schemes.retry", "Try again")}</Button>}
+          <p>{error?.notFound ? tr("We could not find that scheme.") : error?.text ? tr(error.text) : tr("Could not load this scheme. Please try again.")}</p>
+          {!error?.notFound && <Button className="mt-4" onClick={retry}>{tr("Try again")}</Button>}
         </Card>
       </div>
     );
@@ -101,93 +108,86 @@ export default function SchemeDetailPage() {
   const deciding = scheme.rules.filter((r) => r.kind === "eligibility");
   const prereq = scheme.rules.filter((r) => r.kind === "prerequisite" && r.result !== "pass");
   const el = scheme.eligibility;
+  const verdictText: Record<string, string> = {
+    eligible: "You meet every condition we can check. Confirm the points under “Check with the office” below.",
+    likely: "You meet the conditions we could check so far. A few answers are still missing.",
+    need_info: "We cannot tell yet. Answer the questions marked below.",
+    not_eligible: "At least one condition is not met. If an answer is wrong, you can change it.",
+  };
+  const confirmItems = [...scheme.verify, ...scheme.caveats];
 
   return (
     <div className="min-h-full bg-gradient-to-b from-green-50/60 via-white to-white">
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 md:px-8 md:py-8">
-        <Link href="/app/schemes" className="inline-flex items-center gap-1.5 text-sm font-medium text-green-700 hover:underline">
-          <ArrowLeft size={16} aria-hidden />{t("schemes.all", "All schemes")}
+        <Link href="/app/schemes" className="inline-flex items-center gap-1.5 text-base font-medium text-green-700 hover:underline">
+          <ArrowLeft size={18} aria-hidden />{tr("All schemes")}
         </Link>
 
         <header>
-          <h1>{scheme.short_name}</h1>
-          <p className="mt-1 text-sm text-gray-500">{scheme.name}</p>
-          <p className="mt-3 text-base font-semibold text-green-800 md:text-lg">{scheme.benefit_headline}</p>
+          <h1>{tr(scheme.short_name)}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr(scheme.name)}</p>
+          <p className="mt-3 text-lg font-semibold leading-snug text-green-800 md:text-xl">{tr(scheme.benefit_headline)}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <VerdictBadge status={el.status} label={t(`schemes.verdict.${el.status}`, el.label)} />
-            {scheme.availability !== "active" && <LimitedChip />}
-            <DeadlineChip deadline={scheme.deadline} />
+            <VerdictBadge status={el.status} label={tr(VERDICT_TEXT[el.status])} />
+            {scheme.availability !== "active" && <LimitedChip label={tr("Limited availability")} />}
+            {["open", "closing_soon", "opens_later", "closed"].includes(scheme.deadline.status) && (
+              <DeadlineChip deadline={scheme.deadline} label={tr(scheme.deadline.label)} />
+            )}
           </div>
         </header>
 
         {scheme.status_note && (
-          <p className="flex gap-2 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
-            <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />{scheme.status_note}
+          <p className="flex gap-2 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-base text-orange-900">
+            <AlertTriangle size={20} className="mt-0.5 shrink-0" aria-hidden />{tr(scheme.status_note)}
           </p>
         )}
 
-        {/* Personal verdict */}
-        <Section title={t("schemes.am_i", "Am I eligible?")}>
-          <p className="mb-4 text-sm text-gray-600">
-            {el.status === "eligible" && t("schemes.v_eligible", "On the information you gave us, you meet every condition we can check. Confirm the points further down with the office.")}
-            {el.status === "likely" && t("schemes.v_likely", "You meet the conditions we could check so far. A few answers are still missing.")}
-            {el.status === "need_info" && t("schemes.v_need", "We cannot tell yet. Answer the questions marked below.")}
-            {el.status === "not_eligible" && t("schemes.v_not", "At least one condition is not met on the information you gave us. If an answer is wrong, you can change it.")}
-          </p>
+        {/* 1. Can I get this? */}
+        <Section title={tr("Can I get this?")}>
+          <p className="mb-4 text-base text-gray-700">{tr(verdictText[el.status])}</p>
           <ul className="space-y-3">{deciding.map(renderRule)}</ul>
-          {scheme.benefit_tiers.length > 0 && (
-            <ul className="mt-4 space-y-1 rounded-xl bg-green-50 p-3 text-sm text-green-900">
-              {scheme.benefit_tiers.map((tx) => <li key={tx}>✓ {tx}</li>)}
-            </ul>
-          )}
           {prereq.length > 0 && (
             <div className="mt-5 border-t border-gray-100 pt-4">
-              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-700">{t("schemes.before", "Get these ready first")}</h3>
+              <h3 className="mb-2 text-base font-bold text-gray-800">{tr("Get these ready first")}</h3>
               <ul className="space-y-3">{prereq.map(renderRule)}</ul>
             </div>
           )}
           <div className="mt-5">
             <Button variant="secondary" size="sm" onClick={() => { setHighlight([]); setPanelOpen((o) => !o); }}>
-              {t("schemes.update_answers", "Update my answers")}
+              {tr("Update my answers")}
             </Button>
           </div>
         </Section>
 
-        <AnswersPanel open={panelOpen} onToggle={() => setPanelOpen((o) => !o)} highlight={highlight} onSaved={refreshQuietly} />
+        {panelOpen && <AnswersPanel open onToggle={() => setPanelOpen(false)} highlight={highlight} onSaved={refreshQuietly} />}
 
-        {/* Benefits */}
-        <Section title={t("schemes.benefits", "What you get")}>
-          <ul className="space-y-2 text-sm text-gray-700">
-            {(scheme.benefits.details ?? []).map((d) => <li key={d} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-green-500" aria-hidden />{d}</li>)}
-          </ul>
+        {/* 2. What you get */}
+        <Section title={tr("What you get")} icon={<Gift size={22} className="text-green-700" aria-hidden />}>
+          <Bullets items={[...(scheme.benefits.details ?? []), ...scheme.benefit_tiers].map((d) => tr(d))} />
         </Section>
 
-        {/* Rules in plain words */}
-        <Section title={t("schemes.who", "Who can apply")} icon={<Info size={20} className="text-green-700" aria-hidden />}>
-          <ul className="space-y-2 text-sm text-gray-700">
-            {scheme.eligibility_summary.map((d) => <li key={d} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400" aria-hidden />{d}</li>)}
-          </ul>
+        {/* 3. When */}
+        <Section title={tr("When to apply")} icon={<CalendarClock size={22} className="text-amber-600" aria-hidden />}>
+          <p className="text-lg font-semibold text-gray-900">{tr(scheme.deadline.label)}</p>
+          {scheme.deadline.text && <p className="mt-1 text-base text-gray-700">{tr(scheme.deadline.text)}</p>}
+          {scheme.deadline.approximate && <p className="mt-2 text-sm text-gray-500">{tr("Dates marked “around” are typical dates. Your state sets its own.")}</p>}
         </Section>
 
-        {/* Deadline */}
-        <Section title={t("schemes.deadline", "Deadline")} icon={<CalendarClock size={20} className="text-amber-600" aria-hidden />}>
-          <p className="text-base font-semibold text-gray-900">{scheme.deadline.label}</p>
-          {scheme.deadline.text && <p className="mt-1 text-sm text-gray-600">{scheme.deadline.text}</p>}
-          {scheme.deadline.approximate && <p className="mt-2 text-xs text-gray-500">{t("schemes.approx", "Dates marked “around” are typical dates. Your state sets its own.")}</p>}
-        </Section>
-
-        {/* Documents */}
-        <Section title={t("schemes.documents", "Documents to carry")} icon={<FileText size={20} className="text-green-700" aria-hidden />}>
-          <ul className="space-y-2">
+        {/* 4. Documents */}
+        <Section title={tr("Documents to carry")} icon={<FileText size={22} className="text-green-700" aria-hidden />}>
+          <p className="mb-2 text-sm text-gray-500">{tr("Tick each one when you have it")}</p>
+          <ul className="space-y-1.5">
             {scheme.documents.map((d) => (
               <li key={d.name}>
                 <label className="flex cursor-pointer items-start gap-3 rounded-xl p-2 hover:bg-gray-50">
                   <input type="checkbox" checked={!!have[d.name]} onChange={(e) => setHave((h) => ({ ...h, [d.name]: e.target.checked }))}
-                    className="mt-1 h-4 w-4 accent-green-600" />
-                  <span className="text-sm">
-                    <span className={cn("font-medium text-gray-900", have[d.name] && "text-gray-400 line-through")}>{d.name}</span>
-                    <span className={cn("ml-2 rounded-full px-2 py-0.5 text-xs", d.required ? "bg-red-50 text-red-700" : "bg-gray-100 text-gray-600")}>{d.required ? t("schemes.required", "Required") : t("schemes.optional", "If applicable")}</span>
-                    {d.note && <span className="block text-gray-500">{d.note}</span>}
+                    className="mt-1 h-5 w-5 accent-green-600" />
+                  <span className="text-base">
+                    <span className={cn("font-medium text-gray-900", have[d.name] && "text-gray-400 line-through")}>{tr(d.name)}</span>
+                    <span className={cn("ml-2 rounded-full px-2 py-0.5 text-xs", d.required ? "bg-red-50 text-red-700" : "bg-gray-100 text-gray-600")}>
+                      {d.required ? tr("Required") : tr("If applicable")}
+                    </span>
+                    {d.note && <span className="block text-sm text-gray-500">{tr(d.note)}</span>}
                   </span>
                 </label>
               </li>
@@ -195,65 +195,82 @@ export default function SchemeDetailPage() {
           </ul>
         </Section>
 
-        {/* How / where */}
-        <Section title={t("schemes.how", "How and where to apply")} icon={<Building2 size={20} className="text-green-700" aria-hidden />}>
-          <ol className="space-y-3">
+        {/* 5. How to apply */}
+        <Section title={tr("How to apply")} icon={<Building2 size={22} className="text-green-700" aria-hidden />}>
+          <ol className="space-y-3.5">
             {scheme.how_to_apply.steps.map((s, i) => (
-              <li key={s} className="flex gap-3 text-sm text-gray-700">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-100 text-xs font-bold text-green-800">{i + 1}</span>
-                <span>{s}</span>
+              <li key={s} className="flex gap-3 text-base text-gray-800">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-100 text-sm font-bold text-green-800">{i + 1}</span>
+                <span>{tr(s)}</span>
               </li>
             ))}
           </ol>
+
           {(scheme.how_to_apply.online.length > 0 || scheme.official_url) && (
-            <div className="mt-5">
-              <h3 className="mb-2 text-sm font-bold text-gray-800">{t("schemes.online", "Online")}</h3>
+            <div className="mt-6">
+              <h3 className="mb-2 text-base font-bold text-gray-800">{tr("Apply online")}</h3>
               <div className="flex flex-wrap gap-2">
                 {scheme.how_to_apply.online.map((l) => (
                   <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800 hover:bg-green-100">
-                    {l.label}<ExternalLink size={14} aria-hidden />
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-base font-medium text-green-800 hover:bg-green-100">
+                    {tr(l.label)}<ExternalLink size={15} aria-hidden />
+                  </a>
+                ))}
+                {scheme.how_to_apply.online.length === 0 && scheme.official_url && (
+                  <a href={scheme.official_url} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-base font-medium text-green-800 hover:bg-green-100">
+                    {tr("Official website")}<ExternalLink size={15} aria-hidden />
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {scheme.how_to_apply.offline.length > 0 && (
+            <div className="mt-6">
+              <h3 className="mb-2 text-base font-bold text-gray-800">{tr("Go in person")}</h3>
+              <Bullets items={scheme.how_to_apply.offline.map((o) => tr(o))} dot="bg-gray-400" />
+            </div>
+          )}
+
+          {scheme.helpline.length > 0 && (
+            <div className="mt-6">
+              <h3 className="mb-2 text-base font-bold text-gray-800">{tr("Call for help")}</h3>
+              <div className="flex flex-wrap gap-2">
+                {scheme.helpline.map((h) => (
+                  <a key={h.number} href={`tel:${h.number.replace(/[^0-9+]/g, "")}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50">
+                    <Phone size={17} className="text-green-700" aria-hidden />{tr(h.label)}: {h.number}
                   </a>
                 ))}
               </div>
             </div>
           )}
-          {scheme.how_to_apply.offline.length > 0 && (
-            <div className="mt-5">
-              <h3 className="mb-2 text-sm font-bold text-gray-800">{t("schemes.offline", "In person")}</h3>
-              <ul className="space-y-1 text-sm text-gray-700">
-                {scheme.how_to_apply.offline.map((o) => <li key={o} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400" aria-hidden />{o}</li>)}
-              </ul>
-            </div>
-          )}
-          {scheme.helpline.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {scheme.helpline.map((h) => (
-                <a key={h.number} href={`tel:${h.number.replace(/[^0-9+]/g, "")}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50">
-                  <Phone size={15} className="text-green-700" aria-hidden />{h.label}: {h.number}
-                </a>
-              ))}
-            </div>
-          )}
         </Section>
 
-        {/* Confirm with office */}
-        {(scheme.verify.length > 0 || scheme.caveats.length > 0) && (
-          <Section title={t("schemes.confirm", "Confirm with the office")} icon={<AlertTriangle size={20} className="text-amber-600" aria-hidden />}>
-            <ul className="space-y-2 text-sm text-gray-700">
-              {[...scheme.verify, ...scheme.caveats].map((v) => <li key={v} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />{v}</li>)}
-            </ul>
-          </Section>
+        {/* 6. Fine print, folded away */}
+        {confirmItems.length > 0 && (
+          <Card className="p-0">
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-lg font-bold text-gray-900 md:p-6">
+                <AlertTriangle size={20} className="text-amber-600" aria-hidden />
+                <span className="flex-1">{tr("Check with the office")}</span>
+                <ChevronDown size={20} className="text-gray-400 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="px-4 pb-4 md:px-6 md:pb-6">
+                <Bullets items={confirmItems.map((v) => tr(v))} dot="bg-amber-500" />
+              </div>
+            </details>
+          </Card>
         )}
 
         <footer className="space-y-2 pb-4 text-xs leading-relaxed text-gray-500">
-          <p>{scheme.disclaimer}</p>
+          <p>{tr(scheme.disclaimer)}</p>
           <p>
-            {t("schemes.checked", "Information last checked")}: {scheme.last_verified}.{" "}
-            {scheme.sources.map((s, i) => (
-              <a key={s} href={s} target="_blank" rel="noopener noreferrer" className="underline">{i === 0 ? t("schemes.source", "Source") : `${t("schemes.source", "Source")} ${i + 1}`}{i < scheme.sources.length - 1 ? ", " : ""}</a>
-            ))}
+            {tr("Information last checked")}: {formatSchemeDate(scheme.last_verified, language)}.{" "}
+            {scheme.official_url && (
+              <a href={scheme.official_url} target="_blank" rel="noopener noreferrer" className="underline">{tr("Official website")}</a>
+            )}
           </p>
         </footer>
       </div>
