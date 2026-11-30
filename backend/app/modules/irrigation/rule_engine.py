@@ -296,6 +296,16 @@ GENERIC_STAGE_ALIASES = {
     "blossom & fruit set": "flowering", "coloration & harvest": "harvest",
     "post pruning recovery": "active growth", "active flush growth": "active growth",
     "peak plucking flush": "active growth", "late season maintenance": "active growth",
+        # Potato
+    "sprouting & emergence": "establishment",
+
+    # Tomato
+    "transplant establishment": "establishment",
+    "fruit ripening & harvest": "harvest",
+
+    # Cassava
+    "sprouting & rooting": "establishment",
+    "canopy establishment": "vegetative",
 }
 
 

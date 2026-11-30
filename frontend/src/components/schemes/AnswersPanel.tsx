@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Lock, Trash2 } from "lucide-r
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/lib/LanguageContext";
+import { useSchemeText } from "@/lib/useSchemeText";
 import {
   clearAnswers, describeError, fetchAnswers, saveAnswers,
   type AnswerValue, type Answers, type AnswersResponse, type Question,
@@ -35,13 +35,14 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function QuestionField({ q, value, onChange, highlighted }: {
+function QuestionField({ q, value, onChange, highlighted, tr }: {
   q: Question; value: AnswerValue | undefined; onChange: (v: AnswerValue | undefined) => void; highlighted: boolean;
+  tr: (text: string | null | undefined) => string;
 }) {
   return (
     <div id={`q-${q.key}`} className={cn("rounded-xl p-3", highlighted && "bg-amber-50 ring-1 ring-amber-200")}>
-      <label className="block text-sm font-medium text-gray-900">{q.label}</label>
-      {q.help && <p className="mt-0.5 text-xs text-gray-500">{q.help}</p>}
+      <label className="block text-sm font-medium text-gray-900">{tr(q.label)}</label>
+      {q.help && <p className="mt-0.5 text-sm text-gray-500">{tr(q.help)}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {q.type === "number" ? (
           <input
@@ -60,7 +61,7 @@ function QuestionField({ q, value, onChange, highlighted }: {
               active={value === o.value}
               onClick={() => onChange(value === o.value ? undefined : (o.value as AnswerValue))}
             >
-              {o.label}
+              {tr(o.label)}
             </Pill>
           ))
         )}
@@ -70,7 +71,7 @@ function QuestionField({ q, value, onChange, highlighted }: {
 }
 
 export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props) {
-  const { t } = useLanguage();
+  const { tr } = useSchemeText();
   const [data, setData] = useState<AnswersResponse | null>(null);
   const [draft, setDraft] = useState<Answers>({});
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
     let alive = true;
     fetchAnswers()
       .then((res) => { if (alive) { setData(res); setDraft(res.answers); setLoadError(null); } })
-      .catch((e) => { if (alive) setLoadError(describeError(e, "Could not load your saved answers.")); });
+      .catch((e) => { if (alive) setLoadError(tr(describeError(e, "Could not load your saved answers."))); });
     return () => { alive = false; };
   }, [open, data, reloadKey]);
 
@@ -115,26 +116,26 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
       const res = await saveAnswers(draft);
       setData(res);
       setDraft(res.answers);
-      setMessage({ kind: "ok", text: t("schemes.saved", "Saved. Your matches have been updated.") });
+      setMessage({ kind: "ok", text: tr("Saved. Your matches have been updated.") });
       onSaved();
     } catch (e) {
-      setMessage({ kind: "error", text: describeError(e, "Could not save your answers. Please try again.") });
+      setMessage({ kind: "error", text: tr(describeError(e, "Could not save your answers. Please try again.")) });
     } finally {
       setSaving(false);
     }
   };
 
   const onErase = async () => {
-    if (!window.confirm(t("schemes.confirm_erase", "Erase everything you told us for scheme matching?"))) return;
+    if (!window.confirm(tr("Erase everything you told us for scheme matching?"))) return;
     setSaving(true);
     try {
       await clearAnswers();
       setDraft({});
       setData((d) => (d ? { ...d, answers: {}, completeness: 0 } : d));
-      setMessage({ kind: "ok", text: t("schemes.erased", "Your answers were erased.") });
+      setMessage({ kind: "ok", text: tr("Your answers were erased.") });
       onSaved();
     } catch (e) {
-      setMessage({ kind: "error", text: describeError(e, "Could not erase your answers.") });
+      setMessage({ kind: "error", text: tr(describeError(e, "Could not erase your answers.")) });
     } finally {
       setSaving(false);
     }
@@ -151,9 +152,9 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
         className="flex w-full items-center justify-between gap-3 p-4 text-left md:p-5"
       >
         <div>
-          <p className="font-bold text-gray-900">{t("schemes.improve", "Improve your matches")}</p>
+          <p className="font-bold text-gray-900">{tr("Improve your matches")}</p>
           <p className="text-sm text-gray-500">
-            {t("schemes.improve_sub", "Answer a few optional questions so we can check eligibility exactly.")}
+            {tr("Answer a few optional questions so we can check eligibility exactly.")}
           </p>
         </div>
         <ChevronDown className={cn("shrink-0 text-gray-400 transition-transform", open && "rotate-180")} size={22} aria-hidden />
@@ -164,32 +165,29 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
           <p className="mb-4 flex items-start gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-900">
             <Lock size={16} className="mt-0.5 shrink-0" aria-hidden />
             <span>
-              {t(
-                "schemes.privacy",
-                "Every question is optional. If you skip one, we treat it as “not sure”, never as “no”. Your answers are stored encrypted and used only to check scheme eligibility."
-              )}
+              {tr("Every question is optional. If you skip one, we treat it as “not sure”, never as “no”. Your answers are stored encrypted and used only to check scheme eligibility.")}
             </span>
           </p>
 
           {loadError && (
             <p className="mb-3 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
               <AlertTriangle size={16} aria-hidden /> {loadError}
-              <button className="ml-auto font-semibold underline" onClick={retryLoad}>{t("schemes.retry", "Try again")}</button>
+              <button className="ml-auto font-semibold underline" onClick={retryLoad}>{tr("Retry")}</button>
             </p>
           )}
           {data && !data.encryption_available && (
             <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
-              Saving answers is turned off because server encryption is not configured. Ask the administrator to set CHAT_ENCRYPTION_KEY.
+              {tr("Saving answers is turned off because server encryption is not configured. Ask the administrator to set CHAT_ENCRYPTION_KEY.")}
             </p>
           )}
           {data?.problem && (
             <p className="mb-3 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-              <AlertTriangle size={16} aria-hidden /> {data.problem}
+              <AlertTriangle size={16} aria-hidden /> {tr(data.problem)}
             </p>
           )}
 
-          {!data && !loadError && <p className="py-6 text-center text-sm text-gray-500">{t("schemes.loading", "Loading…")}</p>}
+          {!data && !loadError && <p className="py-6 text-center text-sm text-gray-500">{tr("Loading…")}</p>}
 
           {data && (
             <div className="space-y-6">
@@ -198,7 +196,7 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
                 if (!qs.length) return null;
                 return (
                   <section key={section.id}>
-                    <h4 className="mb-1 text-sm font-bold uppercase tracking-wide text-green-800">{section.title}</h4>
+                    <h4 className="mb-1 text-sm font-bold uppercase tracking-wide text-green-800">{tr(section.title)}</h4>
                     <div className="space-y-1">
                       {qs.map((q) => (
                         <QuestionField
@@ -207,6 +205,7 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
                           value={draft[q.key]}
                           onChange={(v) => setAnswer(q.key, v)}
                           highlighted={highlight.includes(q.key)}
+                          tr={tr}
                         />
                       ))}
                     </div>
@@ -226,13 +225,13 @@ export function AnswersPanel({ onSaved, highlight = [], open, onToggle }: Props)
 
               <div className="flex flex-wrap items-center gap-3">
                 <Button onClick={() => void onSave()} disabled={saving || !data.encryption_available}>
-                  {saving ? t("schemes.saving", "Saving…") : t("schemes.save", "Save and update my matches")}
+                  {saving ? tr("Saving…") : tr("Save and update my matches")}
                 </Button>
-                <span className="text-sm text-gray-500">{answeredCount} / {data.questions.length} {t("schemes.answered", "answered")}</span>
+                <span className="text-sm text-gray-500">{tr("{a} of {b} answered", { a: answeredCount, b: data.questions.length })}</span>
                 {(Object.keys(data.answers).length > 0) && (
                   <button type="button" onClick={() => void onErase()} disabled={saving}
                     className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:underline disabled:opacity-50">
-                    <Trash2 size={15} aria-hidden /> {t("schemes.erase", "Erase my answers")}
+                    <Trash2 size={15} aria-hidden /> {tr("Erase my answers")}
                   </button>
                 )}
               </div>

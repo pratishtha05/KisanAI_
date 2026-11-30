@@ -782,6 +782,11 @@ export default function FertilizerPage() {
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6">
               <h2 className="text-xl font-bold text-gray-900">{tx("What to apply")}</h2>
+              {recommendation?.message && (
+                <p className="mt-3 rounded-lg bg-green-50 px-4 py-3 text-sm leading-6 text-green-900">
+                  {tr(recommendation.message, language)}
+                </p>
+              )}
               <p className="mt-1 text-sm text-gray-500">{tx("Recommended amount for one acre.")}</p>
             </div>
 
@@ -830,7 +835,7 @@ export default function FertilizerPage() {
           </section>
 
           {/* Important notes (engine warnings + advisories) */}
-          {allNotes.length > 0 && (
+          {/* {allNotes.length > 0 && (
             <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
               <div className="mb-5 flex items-start gap-3">
                 <div className="rounded-xl bg-amber-50 p-3">
@@ -865,7 +870,7 @@ export default function FertilizerPage() {
                 </button>
               )}
             </section>
-          )}
+          )} */}
 
           {/* Soil and farm information */}
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
