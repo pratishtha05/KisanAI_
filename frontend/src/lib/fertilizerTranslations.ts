@@ -38,6 +38,29 @@ const HI: Record<string, string> = {
   "Ladakh":"लद्दाख",
   "Lakshadweep":"लक्षद्वीप",
   "Puducherry":"पुडुचेरी",
+  "Amritsar": "अमृतसर",
+  "Barnala": "बरनाला",
+  "Bathinda": "बठिंडा",
+  "Faridkot": "फरीदकोट",
+  "Fatehgarh Sahib": "फतेहगढ़ साहिब",
+  "Fazilka": "फाजिल्का",
+  "Ferozepur": "फिरोजपुर",
+  "Gurdaspur": "गुरदासपुर",
+  "Hoshiarpur": "होशियारपुर",
+  "Jalandhar": "जालंधर",
+  "Kapurthala": "कपूरथला",
+  "Ludhiana": "लुधियाना",
+  "Malerkotla": "मलेरकोटला",
+  "Mansa": "मानसा",
+  "Moga": "मोगा",
+  "Mohali (SAS Nagar)": "मोहाली (एसएएस नगर)",
+  "Pathankot": "पठानकोट",
+  "Patiala": "पटियाला",
+  "Rupnagar": "रूपनगर",
+  "Sangrur": "संगरूर",
+  "Shahid Bhagat Singh Nagar": "शहीद भगत सिंह नगर",
+  "Sri Muktsar Sahib": "श्री मुक्तसर साहिब",
+  "Tarn Taran": "तरन तारन",
   "No product quantities provided.":"उत्पादों की मात्रा उपलब्ध नहीं है।", "Not needed":"आवश्यक नहीं", "Only if soil test is low":"केवल मिट्टी परीक्षण में कमी होने पर", "Nitrogen":"नाइट्रोजन", "Phosphorus":"फॉस्फोरस", "Potassium":"पोटैशियम",
   "Low":"कम", "Deficient":"कमी", "Medium":"मध्यम", "Adequate":"पर्याप्त", "Sufficient":"पर्याप्त", "High":"उच्च", "Very high":"बहुत अधिक", "Excess":"अत्यधिक", "Apple":"सेब", "Cassava":"कसावा", "Maize":"मक्का", "Potato":"आलू", "Rice":"धान", "Sugarcane":"गन्ना", "Tea":"चाय", "Tomato":"टमाटर", "Wheat":"गेहूँ", "General / not specified":"सामान्य / निर्दिष्ट नहीं", "General / standard":"सामान्य / मानक", "Hybrid":"संकर", "High-yielding type":"अधिक उपज देने वाली किस्म", "Local / M-4 type":"स्थानीय / M-4 प्रकार", "PAU Group A varieties":"PAU समूह A की किस्में", "PAU Group B varieties":"PAU समूह B की किस्में", "Basmati - 36 kg N group":"बासमती - 36 किग्रा N समूह", "Basmati - 54 kg N group":"बासमती - 54 किग्रा N समूह", "Irrigated":"सिंचित", "Rainfed":"वर्षा आधारित", "Farmyard manure (FYM)":"गोबर की सड़ी खाद (FYM)", "Pressmud":"प्रेसमड", "Poultry manure":"मुर्गी खाद", "Gobar gas slurry":"गोबर गैस स्लरी", "Green manure":"हरी खाद", "Summer moong residue":"ग्रीष्मकालीन मूँग का अवशेष", "None / not applied":"कोई नहीं / नहीं डाली", "Kharif (summer)":"खरीफ (ग्रीष्म)", "Rabi (winter)":"रबी (शीत)", "Zaid (spring)":"ज़ायद (वसंत)", "Other":"अन्य", "Fallow / none":"परती / कोई नहीं", "Dormant / winter":"सुप्तावस्था / सर्दी", "Before flowering":"फूल आने से पहले", "Fruit set":"फल लगना", "Fruit development":"फल विकास", "After harvest":"कटाई के बाद", "Land preparation":"भूमि की तैयारी", "Planting":"रोपाई / बुवाई", "Establishment":"स्थापना अवस्था", "45-60 days after planting":"रोपण के 45-60 दिन बाद", "Root bulking":"जड़ का मोटा होना", "Maturity":"परिपक्वता", "Sowing":"बुवाई", "Early growth":"प्रारंभिक वृद्धि", "Knee-high":"घुटने तक ऊँचाई", "Tasseling / flowering":"भुट्टे में बालियाँ / फूल आना", "Grain filling":"दाना भरना", "Emergence":"अंकुर निकलना", "Earthing-up":"मिट्टी चढ़ाना", "Tuber development":"कंद विकास", "Nursery":"नर्सरी", "Transplanting":"रोपाई", "Direct seeding":"सीधी बुवाई", "Early tillering":"प्रारंभिक कल्ले निकलना", "Active tillering":"सक्रिय कल्ले निकलना", "Panicle initiation":"बालियाँ बनने की शुरुआत", "Flowering":"फूल आना", "Germination":"अंकुरण", "Grand growth":"तीव्र वृद्धि", "Ratoon establishment":"पेड़ी फसल की स्थापना", "Young plant - year 1":"नया पौधा - पहला वर्ष", "Young plant - year 2":"नया पौधा - दूसरा वर्ष", "Young plant - year 3":"नया पौधा - तीसरा वर्ष", "Young plant - year 4+":"नया पौधा - चौथा वर्ष और आगे", "Mature / pruned bush":"परिपक्व / छँटी हुई झाड़ी", "30 days after planting":"रोपण के 30 दिन बाद", "Harvesting":"कटाई",
   'Enter what you know. Leave fields blank if you do not have the information.': 'जो जानकारी उपलब्ध है, उसे भरें। जिन विवरणों की जानकारी नहीं है, उन्हें खाली छोड़ दें।',
@@ -72,7 +95,13 @@ const HI: Record<string, string> = {
   'Jointing': 'तने में गाँठ बनने की अवस्था',
   'Booting': 'बालियाँ निकलने से पहले की अवस्था',
   
- 
+   // Add inside HI
+  "Punjab Agricultural University, Ludhiana": "पंजाब कृषि विश्वविद्यालय, लुधियाना",
+  "Indian Council of Agricultural Research": "भारतीय कृषि अनुसंधान परिषद",
+  "ICAR-Central Tuber Crops Research Institute": "आईसीएआर-केंद्रीय कंद फसल अनुसंधान संस्थान",
+  "Kerala Agricultural University": "केरल कृषि विश्वविद्यालय",
+  "Tamil Nadu Agricultural University": "तमिलनाडु कृषि विश्वविद्यालय",
+  "Punjab Agricultural University (PAU)": "पंजाब कृषि विश्वविद्यालय (PAU)",
   
   "Loam": "दोमट",
   "Loamy": "दोमट",
@@ -161,7 +190,13 @@ const PA: Record<string, string> = {
   'Booting': 'ਬੱਲੀਆਂ ਨਿਕਲਣ ਤੋਂ ਪਹਿਲਾਂ ਦੀ ਅਵਸਥਾ',
   
   'PAU wheat nitrogen schedule': 'PAU ਦੀ ਕਣਕ ਲਈ ਨਾਈਟ੍ਰੋਜਨ ਸਮਾਂ-ਸਾਰਣੀ',
-    
+  // Add inside PA
+  "Punjab Agricultural University, Ludhiana": "ਪੰਜਾਬ ਖੇਤੀਬਾੜੀ ਯੂਨੀਵਰਸਿਟੀ, ਲੁਧਿਆਣਾ",
+  "Indian Council of Agricultural Research": "ਭਾਰਤੀ ਖੇਤੀਬਾੜੀ ਖੋਜ ਪਰਿਸ਼ਦ",
+  "ICAR-Central Tuber Crops Research Institute": "ਆਈਸੀਏਆਰ-ਕੇਂਦਰੀ ਕੰਦ ਫਸਲ ਖੋਜ ਸੰਸਥਾਨ",
+  "Kerala Agricultural University": "ਕੇਰਲ ਖੇਤੀਬਾੜੀ ਯੂਨੀਵਰਸਿਟੀ",
+  "Tamil Nadu Agricultural University": "ਤਮਿਲਨਾਡੂ ਖੇਤੀਬਾੜੀ ਯੂਨੀਵਰਸਿਟੀ",
+  "Punjab Agricultural University (PAU)": "ਪੰਜਾਬ ਖੇਤੀਬਾੜੀ ਯੂਨੀਵਰਸਿਟੀ (PAU)",
   "Loam": "ਦੋਮਟ",
   "Loamy": "ਦੋਮਟ",
   "Sandy": "ਰੇਤਲੀ",
@@ -179,7 +214,29 @@ const PA: Record<string, string> = {
   "Laterite soil": "ਲੈਟਰਾਈਟ ਮਿੱਟੀ",
   "PAU": "ਪੀ.ਏ.ਯੂ.",
   "LCC": "ਐੱਲ.ਸੀ.ਸੀ.",
- 
+  "Amritsar": "ਅੰਮ੍ਰਿਤਸਰ",
+  "Barnala": "ਬਰਨਾਲਾ",
+  "Bathinda": "ਬਠਿੰਡਾ",
+  "Faridkot": "ਫਰੀਦਕੋਟ",
+  "Fatehgarh Sahib": "ਫਤਿਹਗੜ੍ਹ ਸਾਹਿਬ",
+  "Fazilka": "ਫਾਜ਼ਿਲਕਾ",
+  "Ferozepur": "ਫਿਰੋਜ਼ਪੁਰ",
+  "Gurdaspur": "ਗੁਰਦਾਸਪੁਰ",
+  "Hoshiarpur": "ਹੁਸ਼ਿਆਰਪੁਰ",
+  "Jalandhar": "ਜਲੰਧਰ",
+  "Kapurthala": "ਕਪੂਰਥਲਾ",
+  "Ludhiana": "ਲੁਧਿਆਣਾ",
+  "Malerkotla": "ਮਲੇਰਕੋਟਲਾ",
+  "Mansa": "ਮਾਨਸਾ",
+  "Moga": "ਮੋਗਾ",
+  "Mohali (SAS Nagar)": "ਮੋਹਾਲੀ (ਐਸਏਐਸ ਨਗਰ)",
+  "Pathankot": "ਪਠਾਨਕੋਟ",
+  "Patiala": "ਪਟਿਆਲਾ",
+  "Rupnagar": "ਰੂਪਨਗਰ",
+  "Sangrur": "ਸੰਗਰੂਰ",
+  "Shahid Bhagat Singh Nagar": "ਸ਼ਹੀਦ ਭਗਤ ਸਿੰਘ ਨਗਰ",
+  "Sri Muktsar Sahib": "ਸ੍ਰੀ ਮੁਕਤਸਰ ਸਾਹਿਬ",
+  "Tarn Taran": "ਤਰਨ ਤਾਰਨ",
 };
 
 const DYNAMIC: Record<string, [string,string]> = {
@@ -217,6 +274,295 @@ const ENGINE: Record<string, [string, string]> = {
 "PAU maize rate selected for the recognized variety group. Potassium product is included only when the soil report indicates deficiency.": ["ਮਾਨਤਾ ਪ੍ਰਾਪਤ ਕਿਸਮ ਸਮੂਹ ਲਈ PAU ਦੀ ਮੱਕੀ ਦਰ ਚੁਣੀ ਗਈ ਹੈ। ਪੋਟਾਸ਼ੀਅਮ ਉਤਪਾਦ ਸਿਰਫ਼ ਉਦੋਂ ਸ਼ਾਮਲ ਹੈ ਜਦੋਂ ਮਿੱਟੀ ਰਿਪੋਰਟ ਵਿੱਚ ਘਾਟ ਦਰਸਾਈ ਗਈ ਹੋਵੇ।", "ਮਾਨਤਾ ਪ੍ਰਾਪਤ ਕਿਸਮ ਗਰੁੱਪ ਲਈ PAU ਦੀ ਮੱਕੀ ਦਰ ਚੁਣੀ ਗਈ ਹੈ। ਪੋਟਾਸ਼ੀਅਮ ਉਤਪਾਦ ਸਿਰਫ਼ ਉਦੋਂ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਮਿੱਟੀ ਰਿਪੋਰਟ ਵਿੱਚ ਘਾਟ ਹੋਵੇ।"],
 "PAU sugarcane recommendation selected for plant or ratoon crop. Apply nutrients in stages and use soil-test information for phosphorus and potassium.": ["गन्ने की मुख्य या पेड़ी फसल के लिए PAU की सिफ़ारिश चुनी गई है। पोषक तत्व चरणों में डालें और फॉस्फोरस व पोटैशियम के लिए मिट्टी-जाँच की जानकारी का उपयोग करें।", "ਗੰਨੇ ਦੀ ਮੁੱਢਲੀ ਜਾਂ ਮੁੱਢੀ ਫ਼ਸਲ ਲਈ PAU ਦੀ ਸਿਫ਼ਾਰਸ਼ ਚੁਣੀ ਗਈ ਹੈ। ਪੋਸ਼ਕ ਤੱਤ ਪੜਾਅਵਾਰ ਪਾਓ ਅਤੇ ਫਾਸਫੋਰਸ ਤੇ ਪੋਟਾਸ਼ੀਅਮ ਲਈ ਮਿੱਟੀ ਜਾਂਚ ਦੀ ਜਾਣਕਾਰੀ ਵਰਤੋ।"],
 "The available source gives an example for mature trees over 10 years. It is not suitable as a universal orchard rate or for young trees.": ["ਉਪਲਬਧ ਸਰੋਤ 10 ਸਾਲ ਤੋਂ ਵੱਧ ਉਮਰ ਵਾਲੇ ਪੱਕੇ ਰੁੱਖਾਂ ਦੀ ਉਦਾਹਰਨ ਦਿੰਦਾ ਹੈ। ਇਹ ਹਰ ਬਾਗ਼ ਜਾਂ ਛੋਟੇ ਰੁੱਖਾਂ ਲਈ ਸਾਰਵਭੌਮ ਦਰ ਨਹੀਂ ਹੈ।", "ਉਪਲਬਧ ਸਰੋਤ 10 ਸਾਲ ਤੋਂ ਵੱਧ ਉਮਰ ਵਾਲੇ ਪੱਕੇ ਰੁੱਖਾਂ ਦੀ ਉਦਾਹਰਨ ਦਿੰਦਾ ਹੈ। ਇਹ ਹਰ ਬਾਗ਼ ਜਾਂ ਛੋਟੇ ਰੁੱਖਾਂ ਲਈ ਆਮ ਦਰ ਨਹੀਂ ਹੈ।"],
+"Apply the basal phosphorus source at sowing.": [
+  "बुवाई के समय फॉस्फोरस वाला आधार उर्वरक डालें।",
+  "ਬਿਜਾਈ ਸਮੇਂ ਫਾਸਫੋਰਸ ਵਾਲੀ ਮੁੱਢਲੀ ਖਾਦ ਪਾਓ।"
+],
+"Use the PAU wheat nitrogen schedule, with the first irrigation around crown-root initiation; adjust timing for sowing date and field conditions.": [
+  "PAU की गेहूँ नाइट्रोजन समय-सारणी अपनाएँ। पहली सिंचाई क्राउन रूट इनिशिएशन के आसपास करें और बुवाई की तारीख तथा खेत की स्थिति के अनुसार समय समायोजित करें।",
+  "PAU ਦੀ ਕਣਕ ਨਾਈਟ੍ਰੋਜਨ ਸਮਾਂ-ਸਾਰਣੀ ਅਪਣਾਓ। ਪਹਿਲੀ ਸਿੰਚਾਈ ਕਰਾਊਨ ਰੂਟ ਇਨੀਸ਼ੀਏਸ਼ਨ ਦੇ ਆਸ-ਪਾਸ ਕਰੋ ਅਤੇ ਬਿਜਾਈ ਦੀ ਮਿਤੀ ਤੇ ਖੇਤ ਦੀ ਹਾਲਤ ਅਨੁਸਾਰ ਸਮਾਂ ਬਦਲੋ।"
+],
+"Use the PAU LCC guidance at the second irrigation where applicable; LCC thresholds and doses are included in LCC['wheat'].": [
+  "जहाँ लागू हो, दूसरी सिंचाई पर PAU की LCC सलाह अपनाएँ। LCC की सीमाएँ और मात्राएँ गेहूँ की LCC समय-सारणी में दी गई हैं।",
+  "ਜਿੱਥੇ ਲਾਗੂ ਹੋਵੇ, ਦੂਜੀ ਸਿੰਚਾਈ ਸਮੇਂ PAU ਦੀ LCC ਸਲਾਹ ਅਪਣਾਓ। LCC ਦੀਆਂ ਹੱਦਾਂ ਅਤੇ ਮਾਤਰਾਵਾਂ ਕਣਕ ਦੀ LCC ਸਮਾਂ-ਸਾਰਣੀ ਵਿੱਚ ਦਿੱਤੀਆਂ ਹਨ।"
+],
+"PAU Punjab recommendation.": [
+  "यह पंजाब कृषि विश्वविद्यालय (PAU), पंजाब की सिफ़ारिश है।",
+  "ਇਹ ਪੰਜਾਬ ਖੇਤੀਬਾੜੀ ਯੂਨੀਵਰਸਿਟੀ (PAU), ਪੰਜਾਬ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਹੈ।"
+],
+"DAP and SSP are alternative phosphorus sources, not cumulative.": [
+  "DAP और SSP फॉस्फोरस के वैकल्पिक स्रोत हैं। दोनों की मात्रा एक साथ न डालें।",
+  "DAP ਅਤੇ SSP ਫਾਸਫੋਰਸ ਦੇ ਬਦਲਵੇਂ ਸਰੋਤ ਹਨ। ਦੋਵਾਂ ਦੀ ਮਾਤਰਾ ਇਕੱਠੀ ਨਾ ਪਾਓ।"
+],
+"Deduct DAP nitrogen credit from urea when DAP is used.": [
+  "DAP का उपयोग करने पर उससे मिलने वाली नाइट्रोजन की मात्रा यूरिया की मात्रा से घटाएँ।",
+  "DAP ਵਰਤਣ ਸਮੇਂ ਇਸ ਤੋਂ ਮਿਲਣ ਵਾਲੀ ਨਾਈਟ੍ਰੋਜਨ ਦੀ ਮਾਤਰਾ ਯੂਰੀਆ ਦੀ ਮਾਤਰਾ ਵਿੱਚੋਂ ਘਟਾਓ।"
+],
+"Confirm establishment system and variety.": [
+  "धान की रोपाई या बुवाई की प्रणाली और किस्म की पुष्टि करें।",
+  "ਝੋਨੇ ਦੀ ਲਵਾਈ ਜਾਂ ਬਿਜਾਈ ਦੀ ਪ੍ਰਣਾਲੀ ਅਤੇ ਕਿਸਮ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।"
+],
+"DAP and SSP are alternative phosphorus sources.": [
+  "DAP और SSP फॉस्फोरस के वैकल्पिक स्रोत हैं।",
+  "DAP ਅਤੇ SSP ਫਾਸਫੋਰਸ ਦੇ ਬਦਲਵੇਂ ਸਰੋਤ ਹਨ।"
+],
+"LCC is meaningful only when leaves are free from pest/disease damage.": [
+  "LCC की जाँच तभी उपयोगी है जब पत्तियाँ कीट या रोग से क्षतिग्रस्त न हों।",
+  "LCC ਜਾਂਚ ਤਾਂ ਹੀ ਲਾਭਦਾਇਕ ਹੈ ਜਦੋਂ ਪੱਤਿਆਂ ਨੂੰ ਕੀੜਿਆਂ ਜਾਂ ਬਿਮਾਰੀ ਦਾ ਨੁਕਸਾਨ ਨਾ ਹੋਇਆ ਹੋਵੇ।"
+],
+"Confirm current local PAU potato recommendation and soil-test status.": [
+  "वर्तमान स्थानीय PAU आलू सिफ़ारिश और मिट्टी-जाँच की स्थिति की पुष्टि करें।",
+  "ਮੌਜੂਦਾ ਸਥਾਨਕ PAU ਆਲੂ ਸਿਫ਼ਾਰਸ਼ ਅਤੇ ਮਿੱਟੀ ਜਾਂਚ ਦੀ ਸਥਿਤੀ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।"
+],
+"Rates are per acre.": [
+  "ये मात्राएँ प्रति एकड़ हैं।",
+  "ਇਹ ਮਾਤਰਾਵਾਂ ਪ੍ਰਤੀ ਏਕੜ ਹਨ।"
+],
+"The alternative product option is not cumulative with the selected option.": [
+  "वैकल्पिक उर्वरक विकल्प को चुने गए विकल्प के साथ न मिलाएँ।",
+  "ਵਿਕਲਪਕ ਖਾਦ ਵਾਲੇ ਵਿਕਲਪ ਨੂੰ ਚੁਣੇ ਹੋਏ ਵਿਕਲਪ ਨਾਲ ਨਾ ਮਿਲਾਓ।"
+],
+"Source is ICAR-CTCRI; regional suitability must be confirmed.": [
+  "स्रोत ICAR-CTCRI है। अपने क्षेत्र के लिए इसकी उपयुक्तता की पुष्टि करें।",
+  "ਸਰੋਤ ICAR-CTCRI ਹੈ। ਆਪਣੇ ਖੇਤਰ ਲਈ ਇਸ ਦੀ ਉਚਿਤਤਾ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।"
+],
+"Organic manure should be accounted for separately.": [
+  "जैविक खाद से मिलने वाले पोषक तत्वों की गणना अलग से करें।",
+  "ਜੈਵਿਕ ਖਾਦ ਤੋਂ ਮਿਲਣ ਵਾਲੇ ਪੋਸ਼ਕ ਤੱਤਾਂ ਦੀ ਗਿਣਤੀ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਕਰੋ।"
+],
+"TNAU source; confirm local Punjab recommendation.": [
+  "यह TNAU का स्रोत है। पंजाब के लिए स्थानीय सिफ़ारिश की पुष्टि करें।",
+  "ਇਹ TNAU ਦਾ ਸਰੋਤ ਹੈ। ਪੰਜਾਬ ਲਈ ਸਥਾਨਕ ਸਿਫ਼ਾਰਸ਼ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।"
+],
+"Do not mix standard and hybrid schedules.": [
+  "सामान्य और हाइब्रिड समय-सारणी को एक साथ न मिलाएँ।",
+  "ਆਮ ਅਤੇ ਹਾਈਬ੍ਰਿਡ ਸਮਾਂ-ਸਾਰਣੀਆਂ ਨੂੰ ਇਕੱਠੇ ਨਾ ਮਿਲਾਓ।"
+],
+"KAU Kerala schedule; not a Punjab-validated recommendation.": [
+  "यह केरल की KAU समय-सारणी है और पंजाब के लिए सत्यापित सिफ़ारिश नहीं है।",
+  "ਇਹ ਕੇਰਲ ਦੀ KAU ਸਮਾਂ-ਸਾਰਣੀ ਹੈ ਅਤੇ ਪੰਜਾਬ ਲਈ ਤਸਦੀਕਸ਼ੁਦਾ ਸਿਫ਼ਾਰਸ਼ ਨਹੀਂ ਹੈ।"
+],
+"Not applicable to mature tea without yield/pruning-based calculation.": [
+  "उपज और छँटाई के आधार पर गणना किए बिना इसे परिपक्व चाय के लिए लागू न करें।",
+  "ਝਾੜ ਅਤੇ ਛੰਗਾਈ ਦੇ ਆਧਾਰ 'ਤੇ ਗਿਣਤੀ ਕੀਤੇ ਬਿਨਾਂ ਇਸ ਨੂੰ ਪੱਕੀ ਚਾਹ ਲਈ ਲਾਗੂ ਨਾ ਕਰੋ।"
+],
+
+// ==================== WHEAT ====================
+
+"PAU soil-test-based wheat product quantities selected from the available organic-carbon and Olsen-phosphorus classes.": [
+  "उपलब्ध जैविक कार्बन और ओल्सेन फॉस्फोरस श्रेणियों के आधार पर PAU की मिट्टी-जाँच वाली गेहूँ उर्वरक मात्रा चुनी गई है।",
+  "ਉਪਲਬਧ ਜੈਵਿਕ ਕਾਰਬਨ ਅਤੇ ਓਲਸਨ ਫਾਸਫੋਰਸ ਸ਼੍ਰੇਣੀਆਂ ਦੇ ਆਧਾਰ 'ਤੇ PAU ਦੀ ਮਿੱਟੀ-ਜਾਂਚ ਵਾਲੀ ਕਣਕ ਖਾਦ ਦੀ ਮਾਤਰਾ ਚੁਣੀ ਗਈ ਹੈ।"
+],
+
+"Sowing date is available; classify timely versus late-sown wheat before applying the first-irrigation LCC urea amount.": [
+  "बुवाई की तारीख उपलब्ध है। पहली सिंचाई पर LCC के अनुसार यूरिया डालने से पहले यह निर्धारित करें कि गेहूँ समय पर बोया गया है या देर से।",
+  "ਬਿਜਾਈ ਦੀ ਮਿਤੀ ਉਪਲਬਧ ਹੈ। ਪਹਿਲੀ ਸਿੰਚਾਈ ਸਮੇਂ LCC ਅਨੁਸਾਰ ਯੂਰੀਆ ਪਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਪਤਾ ਕਰੋ ਕਿ ਕਣਕ ਸਮੇਂ ਸਿਰ ਬੀਜੀ ਗਈ ਹੈ ਜਾਂ ਦੇਰ ਨਾਲ।"
+],
+"Sowing date is not available. Stage-based advice is provided; timely/late-sown LCC dose cannot be selected.": [
+  "बुवाई की तारीख उपलब्ध नहीं है। फसल की अवस्था के आधार पर सलाह दी गई है, लेकिन समय पर या देर से बोई गई गेहूँ के लिए LCC यूरिया की मात्रा निर्धारित नहीं की जा सकती।",
+  "ਬਿਜਾਈ ਦੀ ਮਿਤੀ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਫ਼ਸਲ ਦੀ ਅਵਸਥਾ ਅਨੁਸਾਰ ਸਲਾਹ ਦਿੱਤੀ ਗਈ ਹੈ, ਪਰ ਸਮੇਂ ਸਿਰ ਜਾਂ ਦੇਰ ਨਾਲ ਬੀਜੀ ਕਣਕ ਲਈ LCC ਯੂਰੀਆ ਦੀ ਮਾਤਰਾ ਨਹੀਂ ਚੁਣੀ ਜਾ ਸਕਦੀ।"
+],
+
+// ==================== RICE ====================
+
+"PAU rice guidance selected by the recognized rice system and variety group. Apply nitrogen in splits and use LCC where specified.": [
+  "मान्यता प्राप्त धान प्रणाली और किस्म के आधार पर PAU की सलाह चुनी गई है। नाइट्रोजन को अलग-अलग चरणों में डालें और जहाँ बताया गया हो वहाँ LCC का उपयोग करें।",
+  "ਮਾਨਤਾ ਪ੍ਰਾਪਤ ਝੋਨਾ ਪ੍ਰਣਾਲੀ ਅਤੇ ਕਿਸਮ ਦੇ ਆਧਾਰ 'ਤੇ PAU ਦੀ ਸਲਾਹ ਚੁਣੀ ਗਈ ਹੈ। ਨਾਈਟ੍ਰੋਜਨ ਵੱਖ-ਵੱਖ ਪੜਾਵਾਂ ਵਿੱਚ ਪਾਓ ਅਤੇ ਜਿੱਥੇ ਦੱਸਿਆ ਗਿਆ ਹੋਵੇ ਉੱਥੇ LCC ਦੀ ਵਰਤੋਂ ਕਰੋ।"
+],
+"Transplanted rice: basal urea 25 kg/acre; begin LCC observations at 14 days after transplanting and repeat every 7 days. Apply 25 kg urea/acre when the reading meets the PAU threshold.": [
+  "रोपाई वाले धान में रोपाई के समय 25 किलोग्राम यूरिया प्रति एकड़ डालें। रोपाई के 14 दिन बाद LCC से पत्तियों का निरीक्षण शुरू करें और हर 7 दिन बाद दोहराएँ। PAU की निर्धारित सीमा पूरी होने पर 25 किलोग्राम यूरिया प्रति एकड़ डालें।",
+  "ਲਾਏ ਹੋਏ ਝੋਨੇ ਵਿੱਚ ਲਵਾਈ ਸਮੇਂ 25 ਕਿਲੋ ਯੂਰੀਆ ਪ੍ਰਤੀ ਏਕੜ ਪਾਓ। ਲਵਾਈ ਤੋਂ 14 ਦਿਨ ਬਾਅਦ LCC ਨਾਲ ਪੱਤਿਆਂ ਦੀ ਜਾਂਚ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਹਰ 7 ਦਿਨ ਬਾਅਦ ਦੁਹਰਾਓ। PAU ਦੀ ਨਿਰਧਾਰਤ ਹੱਦ ਪੂਰੀ ਹੋਣ 'ਤੇ 25 ਕਿਲੋ ਯੂਰੀਆ ਪ੍ਰਤੀ ਏਕੜ ਪਾਓ।"
+],
+"Basmati: no basal urea in the cited LCC schedule; begin LCC observations at 21 days and repeat every 7 days. Use the variety-specific shade threshold and 9 kg urea/acre dose.": [
+  "बासमती धान में दी गई LCC समय-सारणी के अनुसार शुरुआत में यूरिया न डालें। 21 दिन बाद LCC निरीक्षण शुरू करें और हर 7 दिन बाद दोहराएँ। किस्म के अनुसार निर्धारित पत्ती के रंग की सीमा और 9 किलोग्राम यूरिया प्रति एकड़ की मात्रा अपनाएँ।",
+  "ਬਾਸਮਤੀ ਝੋਨੇ ਵਿੱਚ ਦਿੱਤੀ LCC ਸਮਾਂ-ਸਾਰਣੀ ਅਨੁਸਾਰ ਸ਼ੁਰੂ ਵਿੱਚ ਯੂਰੀਆ ਨਾ ਪਾਓ। 21 ਦਿਨਾਂ ਬਾਅਦ LCC ਜਾਂਚ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਹਰ 7 ਦਿਨ ਬਾਅਦ ਦੁਹਰਾਓ। ਕਿਸਮ ਅਨੁਸਾਰ ਨਿਰਧਾਰਤ ਪੱਤੇ ਦੇ ਰੰਗ ਦੀ ਹੱਦ ਅਤੇ 9 ਕਿਲੋ ਯੂਰੀਆ ਪ੍ਰਤੀ ਏਕੜ ਦੀ ਮਾਤਰਾ ਵਰਤੋ।"
+],
+"DSR: apply the first 25 kg urea/acre at 28 days; begin LCC observations at 42 days and repeat every 7 days.": [
+  "सीधी बुवाई वाले धान (DSR) में 28 दिन पर पहली बार 25 किलोग्राम यूरिया प्रति एकड़ डालें। 42 दिन बाद LCC निरीक्षण शुरू करें और हर 7 दिन बाद दोहराएँ।",
+  "ਸਿੱਧੀ ਬਿਜਾਈ ਵਾਲੇ ਝੋਨੇ (DSR) ਵਿੱਚ 28 ਦਿਨਾਂ 'ਤੇ ਪਹਿਲੀ ਵਾਰ 25 ਕਿਲੋ ਯੂਰੀਆ ਪ੍ਰਤੀ ਏਕੜ ਪਾਓ। 42 ਦਿਨਾਂ ਬਾਅਦ LCC ਜਾਂਚ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਹਰ 7 ਦਿਨ ਬਾਅਦ ਦੁਹਰਾਓ।"
+],
+"Use the PAU DSBR schedule and adjust for green manure or preceding moong where relevant.": [
+  "PAU की DSBR समय-सारणी अपनाएँ। जहाँ आवश्यक हो, हरी खाद या पिछली मूँग की फसल के अनुसार मात्रा समायोजित करें।",
+  "PAU ਦੀ DSBR ਸਮਾਂ-ਸਾਰਣੀ ਅਪਣਾਓ। ਜਿੱਥੇ ਲੋੜ ਹੋਵੇ, ਹਰੀ ਖਾਦ ਜਾਂ ਪਿਛਲੀ ਮੂੰਗੀ ਦੀ ਫ਼ਸਲ ਅਨੁਸਾਰ ਮਾਤਰਾ ਬਦਲੋ।"
+],
+"Omit phosphorus to rice following wheat that received its recommended phosphorus dose.": [
+  "यदि पिछली गेहूँ की फसल को फॉस्फोरस की अनुशंसित मात्रा दी गई थी, तो उसके बाद धान में फॉस्फोरस न डालें।",
+  "ਜੇ ਪਿਛਲੀ ਕਣਕ ਦੀ ਫ਼ਸਲ ਨੂੰ ਫਾਸਫੋਰਸ ਦੀ ਸਿਫ਼ਾਰਸ਼ੀ ਮਾਤਰਾ ਦਿੱਤੀ ਗਈ ਸੀ, ਤਾਂ ਉਸ ਤੋਂ ਬਾਅਦ ਝੋਨੇ ਵਿੱਚ ਫਾਸਫੋਰਸ ਨਾ ਪਾਓ।"
+],
+
+// ==================== MAIZE ====================
+
+"General maize stage advice: split nitrogen across sowing, knee-high and pre-tasseling stages; do not apply before heavy rain.": [
+  "मक्के में नाइट्रोजन को तीन चरणों में बाँटकर डालें: बुवाई के समय, पौधे के घुटने तक ऊँचे होने पर और बालियाँ निकलने से पहले। भारी बारिश से पहले खाद न डालें।",
+  "ਮੱਕੀ ਵਿੱਚ ਨਾਈਟ੍ਰੋਜਨ ਤਿੰਨ ਪੜਾਵਾਂ ਵਿੱਚ ਪਾਓ: ਬਿਜਾਈ ਸਮੇਂ, ਬੂਟਾ ਗੋਡੇ ਜਿੰਨਾ ਉੱਚਾ ਹੋਣ 'ਤੇ ਅਤੇ ਸਿੱਟੇ ਨਿਕਲਣ ਤੋਂ ਪਹਿਲਾਂ। ਭਾਰੀ ਮੀਂਹ ਤੋਂ ਪਹਿਲਾਂ ਖਾਦ ਨਾ ਪਾਓ।"
+],
+"The PAU numeric maize schedule requires a recognized Group A or Group B variety. Select the correct group/variety.": [
+  "PAU की संख्यात्मक मक्का समय-सारणी के लिए मान्यता प्राप्त ग्रुप A या ग्रुप B किस्म आवश्यक है। सही किस्म या ग्रुप चुनें।",
+  "PAU ਦੀ ਅੰਕੀ ਮੱਕੀ ਸਮਾਂ-ਸਾਰਣੀ ਲਈ ਮਾਨਤਾ ਪ੍ਰਾਪਤ ਗਰੁੱਪ A ਜਾਂ ਗਰੁੱਪ B ਕਿਸਮ ਲੋੜੀਂਦੀ ਹੈ। ਸਹੀ ਕਿਸਮ ਜਾਂ ਗਰੁੱਪ ਚੁਣੋ।"
+],
+"At sowing: basal fertilizer.": [
+  "बुवाई के समय आधार खाद डालें।",
+  "ਬਿਜਾਈ ਸਮੇਂ ਮੁੱਢਲੀ ਖਾਦ ਪਾਓ।"
+],
+"At knee-high stage: first top-dressing.": [
+  "पौधे के घुटने तक ऊँचे होने पर पहली बार ऊपर से खाद डालें।",
+  "ਬੂਟਾ ਗੋਡੇ ਜਿੰਨਾ ਉੱਚਾ ਹੋਣ 'ਤੇ ਪਹਿਲੀ ਵਾਰ ਉੱਪਰੋਂ ਖਾਦ ਪਾਓ।"
+],
+"Before tasseling: remaining nitrogen according to PAU schedule.": [
+  "PAU की समय-सारणी के अनुसार बालियाँ निकलने से पहले बची हुई नाइट्रोजन डालें।",
+  "PAU ਦੀ ਸਮਾਂ-ਸਾਰਣੀ ਅਨੁਸਾਰ ਸਿੱਟੇ ਨਿਕਲਣ ਤੋਂ ਪਹਿਲਾਂ ਬਾਕੀ ਨਾਈਟ੍ਰੋਜਨ ਪਾਓ।"
+],
+"Apply basal fertilizer at sowing.": [
+  "बुवाई के समय आधार खाद डालें।",
+  "ਬਿਜਾਈ ਸਮੇਂ ਮੁੱਢਲੀ ਖਾਦ ਪਾਓ।"
+],
+"Top-dress nitrogen at knee-high stage.": [
+  "मक्के के पौधे के घुटने तक ऊँचे होने पर ऊपर से नाइट्रोजन डालें।",
+  "ਮੱਕੀ ਦਾ ਬੂਟਾ ਗੋਡੇ ਜਿੰਨਾ ਉੱਚਾ ਹੋਣ 'ਤੇ ਉੱਪਰੋਂ ਨਾਈਟ੍ਰੋਜਨ ਪਾਓ।"
+],
+"Apply the remaining nitrogen before tasseling, following the applicable PAU schedule.": [
+  "लागू PAU समय-सारणी के अनुसार बालियाँ निकलने से पहले बची हुई नाइट्रोजन डालें।",
+  "ਲਾਗੂ PAU ਸਮਾਂ-ਸਾਰਣੀ ਅਨੁਸਾਰ ਸਿੱਟੇ ਨਿਕਲਣ ਤੋਂ ਪਹਿਲਾਂ ਬਾਕੀ ਨਾਈਟ੍ਰੋਜਨ ਪਾਓ।"
+],
+
+// ==================== SUGARCANE ====================
+
+"Plant crop: apply basal phosphorus and split nitrogen during early crop growth.": [
+  "नई गन्ना फसल में शुरुआती बढ़वार के दौरान आधार के रूप में फॉस्फोरस डालें और नाइट्रोजन को अलग-अलग किस्तों में दें।",
+  "ਨਵੇਂ ਗੰਨੇ ਦੀ ਫ਼ਸਲ ਵਿੱਚ ਸ਼ੁਰੂਆਤੀ ਵਾਧੇ ਦੌਰਾਨ ਮੁੱਢਲੀ ਖਾਦ ਵਜੋਂ ਫਾਸਫੋਰਸ ਪਾਓ ਅਤੇ ਨਾਈਟ੍ਰੋਜਨ ਵੱਖ-ਵੱਖ ਕਿਸ਼ਤਾਂ ਵਿੱਚ ਦਿਓ।"
+],
+"Ratoon crop: begin fertilizer application after ratoon establishment and follow the PAU ratoon schedule.": [
+  "पेड़ी गन्ने में नई बढ़वार स्थापित होने के बाद खाद डालना शुरू करें और PAU की पेड़ी फसल वाली समय-सारणी अपनाएँ।",
+  "ਮੁੱਢੀ ਗੰਨੇ ਦੀ ਫ਼ਸਲ ਵਿੱਚ ਨਵੀਂ ਫੁੱਟ ਸਥਾਪਿਤ ਹੋਣ ਤੋਂ ਬਾਅਦ ਖਾਦ ਪਾਉਣੀ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ PAU ਦੀ ਮੁੱਢੀ ਫ਼ਸਲ ਵਾਲੀ ਸਮਾਂ-ਸਾਰਣੀ ਅਪਣਾਓ।"
+],
+"PAU specifies a reduced urea quantity after potato as a sugarcane intercrop; verify the relevant crop sequence.": [
+  "आलू के साथ अंतरफसल के रूप में गन्ना लेने के बाद PAU कम यूरिया मात्रा बताता है। संबंधित फसल क्रम की पुष्टि करें।",
+  "ਆਲੂ ਦੇ ਨਾਲ ਅੰਤਰ-ਫ਼ਸਲ ਵਜੋਂ ਗੰਨਾ ਲੈਣ ਤੋਂ ਬਾਅਦ PAU ਘੱਟ ਯੂਰੀਆ ਮਾਤਰਾ ਦੱਸਦਾ ਹੈ। ਸੰਬੰਧਿਤ ਫ਼ਸਲੀ ਕ੍ਰਮ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।"
+],
+
+// ==================== POTATO ====================
+
+"PAU Punjab reference option using urea and SSP. A separate DAP + urea + MOP option is available; do not combine both options.": [
+  "यह PAU पंजाब का यूरिया और SSP वाला विकल्प है। DAP + यूरिया + MOP का एक अलग विकल्प भी उपलब्ध है। दोनों विकल्पों को एक साथ न मिलाएँ।",
+  "ਇਹ PAU ਪੰਜਾਬ ਦਾ ਯੂਰੀਆ ਅਤੇ SSP ਵਾਲਾ ਵਿਕਲਪ ਹੈ। DAP + ਯੂਰੀਆ + MOP ਦਾ ਵੱਖਰਾ ਵਿਕਲਪ ਵੀ ਉਪਲਬਧ ਹੈ। ਦੋਵੇਂ ਵਿਕਲਪ ਇਕੱਠੇ ਨਾ ਵਰਤੋ।"
+],
+"Apply all phosphorus and potassium and half the nitrogen at planting.": [
+  "आलू लगाते समय फॉस्फोरस और पोटैशियम की पूरी मात्रा तथा नाइट्रोजन की आधी मात्रा डालें।",
+  "ਆਲੂ ਲਗਾਉਣ ਸਮੇਂ ਫਾਸਫੋਰਸ ਅਤੇ ਪੋਟਾਸ਼ੀਅਮ ਦੀ ਪੂਰੀ ਮਾਤਰਾ ਅਤੇ ਨਾਈਟ੍ਰੋਜਨ ਦੀ ਅੱਧੀ ਮਾਤਰਾ ਪਾਓ।"
+],
+"Apply the remaining nitrogen at earthing-up.": [
+  "मिट्टी चढ़ाने के समय बची हुई नाइट्रोजन डालें।",
+  "ਮਿੱਟੀ ਚੜ੍ਹਾਉਣ ਸਮੇਂ ਬਾਕੀ ਨਾਈਟ੍ਰੋਜਨ ਪਾਓ।"
+],
+
+// ==================== CASSAVA ====================
+
+"ICAR-CTCRI reference schedule. Use either the high-yielding schedule or the local/M-4 schedule according to crop type; do not combine them.": [
+  "यह ICAR-CTCRI की संदर्भ समय-सारणी है। फसल के प्रकार के अनुसार अधिक उपज वाली या स्थानीय/M-4 समय-सारणी में से केवल एक अपनाएँ। दोनों को एक साथ न मिलाएँ।",
+  "ਇਹ ICAR-CTCRI ਦੀ ਹਵਾਲਾ ਸਮਾਂ-ਸਾਰਣੀ ਹੈ। ਫ਼ਸਲ ਦੀ ਕਿਸਮ ਅਨੁਸਾਰ ਵੱਧ ਝਾੜ ਵਾਲੀ ਜਾਂ ਸਥਾਨਕ/M-4 ਸਮਾਂ-ਸਾਰਣੀ ਵਿੱਚੋਂ ਸਿਰਫ਼ ਇੱਕ ਅਪਣਾਓ। ਦੋਵਾਂ ਨੂੰ ਇਕੱਠੇ ਨਾ ਵਰਤੋ।"
+],
+"At planting: apply the basal portion, including all phosphorus and about half the nitrogen and potassium.": [
+  "ਕਸावा लगाते समय आधार मात्रा डालें। इसमें पूरा फॉस्फोरस और लगभग आधी नाइट्रोजन तथा पोटैशियम शामिल करें।",
+  "ਕਸਾਵਾ ਲਗਾਉਣ ਸਮੇਂ ਮੁੱਢਲੀ ਮਾਤਰਾ ਪਾਓ। ਇਸ ਵਿੱਚ ਸਾਰਾ ਫਾਸਫੋਰਸ ਅਤੇ ਲਗਭਗ ਅੱਧੀ ਨਾਈਟ੍ਰੋਜਨ ਤੇ ਪੋਟਾਸ਼ੀਅਮ ਸ਼ਾਮਲ ਕਰੋ।"
+],
+"At 45-60 days after planting: apply the remaining nitrogen and potassium.": [
+  "रोपण के 45–60 दिन बाद बची हुई नाइट्रोजन और पोटैशियम डालें।",
+  "ਲਗਾਉਣ ਤੋਂ 45–60 ਦਿਨ ਬਾਅਦ ਬਾਕੀ ਨਾਈਟ੍ਰੋਜਨ ਅਤੇ ਪੋਟਾਸ਼ੀਅਮ ਪਾਓ।"
+],
+
+// ==================== TOMATO ====================
+
+"TNAU field recommendation shown as a regional reference, not a Punjab-verified prescription. The standard and hybrid schedules are alternatives.": [
+  "यह TNAU की खेत संबंधी सिफ़ारिश है, जिसे क्षेत्रीय संदर्भ के रूप में दिखाया गया है। यह पंजाब के लिए सत्यापित सिफ़ारिश नहीं है। सामान्य और हाइब्रिड समय-सारणी अलग-अलग विकल्प हैं।",
+  "ਇਹ TNAU ਦੀ ਖੇਤ ਸੰਬੰਧੀ ਸਿਫ਼ਾਰਸ਼ ਹੈ, ਜੋ ਖੇਤਰੀ ਹਵਾਲੇ ਵਜੋਂ ਦਿੱਤੀ ਗਈ ਹੈ। ਇਹ ਪੰਜਾਬ ਲਈ ਤਸਦੀਕਸ਼ੁਦਾ ਸਿਫ਼ਾਰਸ਼ ਨਹੀਂ ਹੈ। ਆਮ ਅਤੇ ਹਾਈਬ੍ਰਿਡ ਸਮਾਂ-ਸਾਰਣੀਆਂ ਵੱਖਰੇ ਵਿਕਲਪ ਹਨ।"
+],
+"Apply basal nutrients at transplanting.": [
+  "पौधों की रोपाई के समय आधार पोषक तत्व डालें।",
+  "ਬੂਟਿਆਂ ਦੀ ਲਵਾਈ ਸਮੇਂ ਮੁੱਢਲੇ ਪੋਸ਼ਕ ਤੱਤ ਪਾਓ।"
+],
+"For the standard field schedule, apply the remaining nitrogen around 30 days after planting.": [
+  "सामान्य खेत समय-सारणी के अनुसार रोपण के लगभग 30 दिन बाद बची हुई नाइट्रोजन डालें।",
+  "ਆਮ ਖੇਤ ਸਮਾਂ-ਸਾਰਣੀ ਅਨੁਸਾਰ ਲਗਾਉਣ ਤੋਂ ਲਗਭਗ 30 ਦਿਨ ਬਾਅਦ ਬਾਕੀ ਨਾਈਟ੍ਰੋਜਨ ਪਾਓ।"
+],
+"For hybrid schedules, follow the source-specific split schedule; do not combine with the standard schedule.": [
+  "हाइब्रिड किस्म के लिए स्रोत में दी गई किस्तों वाली समय-सारणी अपनाएँ। इसे सामान्य समय-सारणी के साथ न मिलाएँ।",
+  "ਹਾਈਬ੍ਰਿਡ ਕਿਸਮ ਲਈ ਸਰੋਤ ਵਿੱਚ ਦਿੱਤੀ ਕਿਸ਼ਤਾਂ ਵਾਲੀ ਸਮਾਂ-ਸਾਰਣੀ ਅਪਣਾਓ। ਇਸ ਨੂੰ ਆਮ ਸਮਾਂ-ਸਾਰਣੀ ਨਾਲ ਨਾ ਮਿਲਾਓ।"
+],
+
+// ==================== TEA ====================
+
+"Tea fertilizer schedule depends on soil pH, plant age, yield and pruning cycle. The available KAU numeric table is specifically for young tea on soil pH below 4.5; no numeric rate is issued without that condition.": [
+  "चाय की खाद की समय-सारणी मिट्टी के pH, पौधे की उम्र, उपज और छँटाई चक्र पर निर्भर करती है। उपलब्ध KAU संख्यात्मक सारणी केवल 4.5 से कम pH वाली मिट्टी में उगाई गई युवा चाय के लिए है। इन शर्तों के बिना कोई संख्यात्मक मात्रा नहीं दी जाती।",
+  "ਚਾਹ ਦੀ ਖਾਦ ਦੀ ਸਮਾਂ-ਸਾਰਣੀ ਮਿੱਟੀ ਦੇ pH, ਬੂਟੇ ਦੀ ਉਮਰ, ਝਾੜ ਅਤੇ ਛੰਗਾਈ ਦੇ ਚੱਕਰ 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ। ਉਪਲਬਧ KAU ਅੰਕੀ ਸਾਰਣੀ ਸਿਰਫ਼ 4.5 ਤੋਂ ਘੱਟ pH ਵਾਲੀ ਮਿੱਟੀ ਵਿੱਚ ਉਗਾਈ ਨਵੀਂ ਚਾਹ ਲਈ ਹੈ। ਇਨ੍ਹਾਂ ਸ਼ਰਤਾਂ ਤੋਂ ਬਿਨਾਂ ਕੋਈ ਅੰਕੀ ਮਾਤਰਾ ਨਹੀਂ ਦਿੱਤੀ ਜਾਂਦੀ।"
+],
+"The source schedule is split across multiple applications during the year.": [
+  "स्रोत की समय-सारणी के अनुसार वर्ष के दौरान खाद कई किस्तों में डालनी है।",
+  "ਸਰੋਤ ਦੀ ਸਮਾਂ-ਸਾਰਣੀ ਅਨੁਸਾਰ ਸਾਲ ਦੌਰਾਨ ਖਾਦ ਕਈ ਕਿਸ਼ਤਾਂ ਵਿੱਚ ਪਾਉਣੀ ਹੈ।"
+],
+"Apply phosphorus as specified by the source and confirm exact split timing from the local tea advisory.": [
+  "स्रोत में बताई गई मात्रा के अनुसार फॉस्फोरस डालें और खाद की किस्तों का सही समय स्थानीय चाय कृषि सलाह से सुनिश्चित करें।",
+  "ਸਰੋਤ ਵਿੱਚ ਦੱਸੀ ਮਾਤਰਾ ਅਨੁਸਾਰ ਫਾਸਫੋਰਸ ਪਾਓ ਅਤੇ ਖਾਦ ਦੀਆਂ ਕਿਸ਼ਤਾਂ ਦਾ ਸਹੀ ਸਮਾਂ ਸਥਾਨਕ ਚਾਹ ਖੇਤੀ ਸਲਾਹ ਤੋਂ ਪੱਕਾ ਕਰੋ।"
+],
+
+// ==================== APPLE ====================
+
+
+"Apply FYM, phosphorus and potassium during the winter dormant period.": [
+  "सर्दियों में पेड़ों की सुप्त अवस्था के दौरान FYM, फॉस्फोरस और पोटैशियम डालें।",
+  "ਸਰਦੀਆਂ ਵਿੱਚ ਰੁੱਖਾਂ ਦੀ ਸੁੱਤੀ ਅਵਸਥਾ ਦੌਰਾਨ ਰੂੜੀ, ਫਾਸਫੋਰਸ ਅਤੇ ਪੋਟਾਸ਼ੀਅਮ ਪਾਓ।"
+],
+"Split nitrogen: one portion before flowering and the remaining portion after fruit set, following local horticulture guidance.": [
+  "नाइट्रोजन को दो भागों में डालें: एक भाग फूल आने से पहले और बाकी फल लगने के बाद। स्थानीय बागवानी सलाह का पालन करें।",
+  "ਨਾਈਟ੍ਰੋਜਨ ਦੋ ਹਿੱਸਿਆਂ ਵਿੱਚ ਪਾਓ: ਇੱਕ ਹਿੱਸਾ ਫੁੱਲ ਆਉਣ ਤੋਂ ਪਹਿਲਾਂ ਅਤੇ ਬਾਕੀ ਫਲ ਲੱਗਣ ਤੋਂ ਬਾਅਦ। ਸਥਾਨਕ ਬਾਗਬਾਨੀ ਸਲਾਹ ਦੀ ਪਾਲਣਾ ਕਰੋ।"
+],
+
+// ==================== SHARED LIMITATIONS ====================
+
+"DAP and SSP are alternatives.": [
+  "DAP और SSP एक-दूसरे के विकल्प हैं।",
+  "DAP ਅਤੇ SSP ਇੱਕ-ਦੂਜੇ ਦੇ ਬਦਲ ਹਨ।"
+],
+"Rainfed rate depends on stored soil moisture.": [
+  "वर्षा आधारित फसल की खाद मात्रा मिट्टी में उपलब्ध नमी पर निर्भर करती है।",
+  "ਮੀਂਹ-ਆਧਾਰਿਤ ਫ਼ਸਲ ਦੀ ਖਾਦ ਮਾਤਰਾ ਮਿੱਟੀ ਵਿੱਚ ਮੌਜੂਦ ਨਮੀ 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ।"
+],
+"Use soil-test results for potassium.": [
+  "पोटैशियम की मात्रा मिट्टी-जाँच के परिणामों के अनुसार तय करें।",
+  "ਪੋਟਾਸ਼ੀਅਮ ਦੀ ਮਾਤਰਾ ਮਿੱਟੀ ਜਾਂਚ ਦੇ ਨਤੀਜਿਆਂ ਅਨੁਸਾਰ ਤੈਅ ਕਰੋ।"
+],
+"Plant and ratoon schedules are different.": [
+  "मुख्य फसल और पेड़ी फसल की खाद समय-सारणी अलग-अलग होती है।",
+  "ਮੁੱਖ ਫ਼ਸਲ ਅਤੇ ਮੁੱਢੀ ਫ਼ਸਲ ਦੀ ਖਾਦ ਸਮਾਂ-ਸਾਰਣੀ ਵੱਖਰੀ ਹੁੰਦੀ ਹੈ।"
+],
+"Conditional P and K products must not be applied without the relevant soil-test condition.": [
+  "फॉस्फोरस और पोटैशियम वाले सशर्त उर्वरक मिट्टी-जाँच में संबंधित कमी की पुष्टि के बिना न डालें।",
+  "ਫਾਸਫੋਰਸ ਅਤੇ ਪੋਟਾਸ਼ੀਅਮ ਵਾਲੀਆਂ ਸ਼ਰਤੀ ਖਾਦਾਂ ਮਿੱਟੀ ਜਾਂਚ ਵਿੱਚ ਸੰਬੰਧਿਤ ਘਾਟ ਦੀ ਪੁਸ਼ਟੀ ਤੋਂ ਬਿਨਾਂ ਨਾ ਪਾਓ।"
+],
+"Rates are per hectare.": [
+  "ये मात्राएँ प्रति हेक्टेयर हैं।",
+  "ਇਹ ਮਾਤਰਾਵਾਂ ਪ੍ਰਤੀ ਹੈਕ्टर ਹਨ।"
+],
+"No numeric rate issued because soil pH is missing or outside the extracted pH <4.5 schedule.": [
+  "मिट्टी का pH उपलब्ध नहीं है या 4.5 से कम वाली उपलब्ध समय-सारणी की सीमा से बाहर है, इसलिए कोई संख्यात्मक मात्रा नहीं दी गई है।",
+  "ਮਿੱਟੀ ਦਾ pH ਉਪਲਬਧ ਨਹੀਂ ਹੈ ਜਾਂ 4.5 ਤੋਂ ਘੱਟ ਵਾਲੀ ਉਪਲਬਧ ਸਮਾਂ-ਸਾਰਣੀ ਦੀ ਹੱਦ ਤੋਂ ਬਾਹਰ ਹੈ, ਇਸ ਲਈ ਕੋਈ ਅੰਕੀ ਮਾਤਰਾ ਨਹੀਂ ਦਿੱਤੀ ਗਈ।"
+],
+"Mature tea requires yield, pruning and soil-test information.": [
+  "परिपक्व चाय के लिए उपज, छँटाई और मिट्टी-जाँच की जानकारी आवश्यक है।",
+  "ਪੱਕੀ ਚਾਹ ਲਈ ਝਾੜ, ਛੰਗਾਈ ਅਤੇ ਮਿੱਟੀ ਜਾਂਚ ਦੀ ਜਾਣਕਾਰੀ ਲੋੜੀਂਦੀ ਹੈ।"
+],
+"Tree age, spacing, rootstock, yield and region are needed for an orchard-level dose.": [
+  "पूरे बाग की खाद मात्रा तय करने के लिए पेड़ों की उम्र, दूरी, रूटस्टॉक, उपज और क्षेत्र की जानकारी आवश्यक है।",
+  "ਪੂਰੇ ਬਾਗ ਦੀ ਖਾਦ ਮਾਤਰਾ ਤੈਅ ਕਰਨ ਲਈ ਰੁੱਖਾਂ ਦੀ ਉਮਰ, ਆਪਸੀ ਦੂਰੀ, ਰੂਟਸਟਾਕ, ਝਾੜ ਅਤੇ ਖੇਤਰ ਦੀ ਜਾਣਕਾਰੀ ਲੋੜੀਂਦੀ ਹੈ।"
+],
+"Quantities are per tree, not per acre.": [
+  "ये मात्राएँ प्रति पेड़ हैं, प्रति एकड़ नहीं।",
+  "ਇਹ ਮਾਤਰਾਵਾਂ ਪ੍ਰਤੀ ਰੁੱਖ ਹਨ, ਪ੍ਰਤੀ ਏਕੜ ਨਹੀਂ।"
+],
+"Do not use this mature-tree example for young orchards.": [
+  "परिपक्व पेड़ों की इस मात्रा को कम उम्र वाले बागों के लिए उपयोग न करें।",
+  "ਪੱਕੇ ਰੁੱਖਾਂ ਵਾਲੀ ਇਸ ਮਾਤਰਾ ਨੂੰ ਛੋਟੀ ਉਮਰ ਦੇ ਬਾਗਾਂ ਲਈ ਨਾ ਵਰਤੋ।"
+],
+
 };
 
 export function translateFertilizerText(input: string, language: FertilizerLanguage = "en"): string {
