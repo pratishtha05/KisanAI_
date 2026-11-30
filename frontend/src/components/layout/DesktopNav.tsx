@@ -13,6 +13,7 @@ import {
   Droplets,
   Landmark,
   FlaskConical,
+  IndianRupee,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -82,6 +83,11 @@ export function DesktopNav() {
       href: "/app/fertilizer",
       icon: FlaskConical,
       label: t("nav.fertilizer", "Fertilizer Planner"),
+    },
+    {
+      href: "/app/mandi",
+      icon: IndianRupee,
+      label: t("nav.mandi", "Mandi Prices"),
     },
     {
       href: "/app/farm-advisor",

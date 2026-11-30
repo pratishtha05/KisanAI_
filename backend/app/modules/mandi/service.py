@@ -301,6 +301,20 @@ async def get_mandi_intelligence(
     local_mandi = next((m for m in mandis if m.is_local), mandis[0])
 
     price_now = history[-1].modal_price
+    price_yesterday = history[-2].modal_price if len(history) >= 2 else price_now
+    daily_change_pct = (
+        round(((price_now - price_yesterday) / price_yesterday) * 100, 1)
+        if price_yesterday > 0
+        else 0.0
+    )
+    daily_change_inr = (
+        round(
+            local_mandi.modal_price * ((price_now - price_yesterday) / price_now),
+            0,
+        )
+        if price_now > 0
+        else 0.0
+    )
     price_7d_ago = history[-8].modal_price if len(history) >= 8 else history[0].modal_price
     seven_day_change_pct = (
         round(((price_now - price_7d_ago) / price_7d_ago) * 100, 1)
@@ -319,9 +333,12 @@ async def get_mandi_intelligence(
         min_price=min(m.min_price for m in mandis),
         max_price=max(m.max_price for m in mandis),
         avg_market_price=avg_market,
+        daily_change_inr=daily_change_inr,
+        daily_change_pct=daily_change_pct,
         seven_day_change_pct=seven_day_change_pct,
         trend_direction=direction,
         primary_market=local_mandi.market,
+        variety=local_mandi.variety,
     )
 
     recommendation = _build_recommendation(

@@ -22,10 +22,13 @@ import {
   Award,
   AlertTriangle,
   Info,
-  RefreshCw,
   Clock,
   CheckCircle2,
   Eye,
+  Calculator,
+  Truck,
+  Scale,
+  Calendar,
 } from "lucide-react";
 
 import api from "@/lib/api";
@@ -80,9 +83,12 @@ type MandiIntelligence = {
     min_price: number;
     max_price: number;
     avg_market_price: number;
+    daily_change_inr?: number;
+    daily_change_pct?: number;
     seven_day_change_pct: number;
     trend_direction: "up" | "down" | "stable";
     primary_market: string;
+    variety?: string;
     unit: string;
   };
   nearby_mandis: MandiPriceEntry[];
@@ -96,8 +102,6 @@ type MandiIntelligence = {
     expected_change_pct: number;
     confidence: number;
   };
-  available_commodities: string[];
-  available_states: string[];
   disclaimer: string;
 };
 
@@ -117,43 +121,35 @@ export default function MandiPage() {
 
   const [data, setData] = useState<MandiIntelligence | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
 
-  const [selectedCommodity, setSelectedCommodity] = useState<string>("");
-  const [selectedState, setSelectedState] = useState<string>("");
   const [profileState, setProfileState] = useState<string>("");
   const [district, setDistrict] = useState<string>("");
 
-  const loadMandiPrices = useCallback(
-    async (commodity?: string, state?: string, dist?: string, isRefresh = false) => {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-      setError(false);
+  // Quick "Money in Hand" Calculator state
+  const [quantityQtl, setQuantityQtl] = useState<string>("20");
+  const [transportCost, setTransportCost] = useState<string>("1000");
 
-      try {
-        const params: Record<string, string> = {};
-        if (commodity) params.commodity = commodity;
-        if (state) params.state = state;
-        if (dist) params.district = dist;
+  const activeCropName = activeCrop?.crop_name;
 
-        const res = await api.get<MandiIntelligence>("/mandi/prices", { params });
-        setData(res.data);
-        setSelectedCommodity(res.data.commodity);
-        setSelectedState(res.data.state);
-      } catch (err) {
-        console.error("Failed to fetch mandi prices:", err);
-        setError(true);
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    []
-  );
+  const fetchForActiveCrop = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const params: Record<string, string> = {};
+      if (activeCropName) params.commodity = activeCropName;
+      if (profileState) params.state = profileState;
+      if (district) params.district = district;
+
+      const res = await api.get<MandiIntelligence>("/mandi/prices", { params });
+      setData(res.data);
+    } catch (err) {
+      console.error("Failed to fetch mandi prices:", err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [activeCropName, profileState, district]);
 
   useEffect(() => {
     api
@@ -165,25 +161,21 @@ export default function MandiPage() {
       .catch(() => null);
   }, []);
 
-  // Automatically sync Mandi commodity when the farmer switches the top active crop tab!
   useEffect(() => {
     if (loadingCrops) return;
     let alive = true;
-    const targetCommodity = activeCrop?.crop_name || undefined;
-    const targetState = selectedState || profileState || undefined;
 
     (async () => {
+      setLoading(true);
       try {
         const params: Record<string, string> = {};
-        if (targetCommodity) params.commodity = targetCommodity;
-        if (targetState) params.state = targetState;
+        if (activeCrop?.crop_name) params.commodity = activeCrop.crop_name;
+        if (profileState) params.state = profileState;
         if (district) params.district = district;
 
         const res = await api.get<MandiIntelligence>("/mandi/prices", { params });
         if (!alive) return;
         setData(res.data);
-        setSelectedCommodity(res.data.commodity);
-        setSelectedState(res.data.state);
         setError(false);
       } catch (err) {
         console.error("Failed to fetch mandi prices:", err);
@@ -196,18 +188,7 @@ export default function MandiPage() {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCrop?.id, activeCrop?.crop_name, loadingCrops, profileState]);
-
-  const handleCommodityChange = (commodity: string) => {
-    setSelectedCommodity(commodity);
-    void loadMandiPrices(commodity, selectedState, district, true);
-  };
-
-  const handleStateChange = (state: string) => {
-    setSelectedState(state);
-    void loadMandiPrices(selectedCommodity, state, "", true);
-  };
+  }, [activeCrop?.id, activeCrop?.crop_name, loadingCrops, profileState, district]);
 
   const chartData = useMemo(() => {
     if (!data) return null;
@@ -228,7 +209,7 @@ export default function MandiPage() {
 
     const datasets = [
       {
-        label: t("mandi.historical", "Historical Price (₹/qtl)"),
+        label: t("mandi.past14Days", "Past 14 Days"),
         data: historicalValues,
         borderColor: "#16a34a",
         backgroundColor: "rgba(22, 163, 74, 0.10)",
@@ -239,7 +220,7 @@ export default function MandiPage() {
         borderWidth: 2.5,
       },
       {
-        label: t("mandi.forecast", "5-Day Forecast (₹/qtl)"),
+        label: t("mandi.next5Days", "Next 5 Days (Expected)"),
         data: forecastValues,
         borderColor: "#4b5563",
         backgroundColor: "rgba(75, 85, 99, 0.08)",
@@ -308,6 +289,34 @@ export default function MandiPage() {
     []
   );
 
+  // Compute Money in Hand across Top 5 nearby mandis: Quantity × Modal Price − Transport
+  const calculatedMandis = useMemo(() => {
+    if (!data) return [];
+    const qty = Math.max(0, Number(quantityQtl) || 0);
+    const transport = Math.max(0, Number(transportCost) || 0);
+
+    const rows = data.nearby_mandis.slice(0, 5).map((m) => {
+      const gross = qty * m.modal_price;
+      const net = gross - transport;
+      return {
+        ...m,
+        transport,
+        gross,
+        net,
+      };
+    });
+
+    const maxNet = rows.length ? Math.max(...rows.map((r) => r.net)) : 0;
+    const localRow = rows.find((r) => r.is_local) || rows[rows.length - 1];
+    const localNet = localRow ? localRow.net : 0;
+
+    return rows.map((r) => ({
+      ...r,
+      isBestNetCash: rows.length > 1 && r.net === maxNet,
+      netDiffVsLocal: r.net - localNet,
+    }));
+  }, [data, quantityQtl, transportCost]);
+
   if (loading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-6">
@@ -329,7 +338,7 @@ export default function MandiPage() {
           </h2>
           <Button
             className="mt-4 bg-green-600 hover:bg-green-700"
-            onClick={() => void loadMandiPrices(selectedCommodity, selectedState, district)}
+            onClick={() => void fetchForActiveCrop()}
           >
             {t("mandi.retry", "Try Again")}
           </Button>
@@ -339,6 +348,53 @@ export default function MandiPage() {
   }
 
   const { summary, recommendation } = data;
+  const dailyChangeInr = Math.round(summary.daily_change_inr ?? 0);
+  const spreadRatio =
+    summary.modal_price > 0
+      ? (summary.max_price - summary.min_price) / summary.modal_price
+      : 0;
+  const isWideSpread = spreadRatio >= 0.1;
+
+  const verdictType =
+    recommendation.action === "hold"
+      ? "hold"
+      : recommendation.action === "sell_now"
+      ? "sell"
+      : "wait";
+
+  const verdictConfig =
+    verdictType === "sell"
+      ? {
+          label: t("mandi.action.sell_badge", "Sell Now"),
+          badgeClass: "bg-green-600 text-white",
+          summaryText: t(
+            "mandi.verdictSellHint",
+            "Prices may dip over the next few days — selling now gives a strong rate."
+          ),
+          Icon: CheckCircle2,
+        }
+      : verdictType === "hold"
+      ? {
+          label: t("mandi.action.hold_badge", "Hold"),
+          badgeClass: "bg-green-800 text-white",
+          summaryText: t(
+            "mandi.verdictHoldHint",
+            "Prices are climbing — waiting a bit can get you a higher rate."
+          ),
+          Icon: Clock,
+        }
+      : {
+          label: t("mandi.action.wait_badge", "Wait 2–3 Days"),
+          badgeClass: "bg-amber-100 text-amber-900 border border-amber-300",
+          summaryText: t(
+            "mandi.verdictWaitHint",
+            "Rates are steady — check nearby mandi bids before loading your tractor."
+          ),
+          Icon: Eye,
+        };
+
+  const VerdictIcon = verdictConfig.Icon;
+
   const TrendIcon =
     summary.trend_direction === "up"
       ? TrendingUp
@@ -346,281 +402,366 @@ export default function MandiPage() {
       ? TrendingDown
       : Minus;
 
-  const trendBadgeColor =
+  const trendPillClass =
     summary.trend_direction === "up"
       ? "bg-green-50 text-green-700 border-green-200"
       : summary.trend_direction === "down"
-      ? "bg-red-50 text-red-700 border-red-200"
+      ? "bg-red-50 text-red-600 border-red-200"
       : "bg-gray-100 text-gray-700 border-gray-200";
 
-  const recLabel =
-    recommendation.action === "hold"
-      ? t("mandi.action.hold", "Hold Briefly")
-      : recommendation.action === "sell_now"
-      ? t("mandi.action.sell_now", "Good Time to Sell")
-      : t("mandi.action.monitor", "Monitor & Compare");
-
-  const RecIcon =
-    recommendation.action === "hold"
-      ? Clock
-      : recommendation.action === "sell_now"
-      ? CheckCircle2
-      : Eye;
+  const msp = data.msp_per_quintal;
+  const mspDiff = msp ? Math.round(summary.modal_price - msp) : null;
+  const mspBarPct = msp
+    ? Math.max(15, Math.min(100, Math.round((summary.modal_price / (msp * 1.25)) * 100)))
+    : 0;
+  const mspMarkerPct = msp ? Math.round((msp / (msp * 1.25)) * 100) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
+    <div className="w-full px-4 py-4 md:px-6 md:py-5 space-y-5">
+      {/* Clean Header scoped to active crop tab */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
             <IndianRupee className="text-green-600" size={26} />
-            {t("mandi.title", "Mandi Prices & Trends")}
+            {translateCropLabel(data.commodity, language)} ·{" "}
+            {t("mandi.title", "Mandi Prices")}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {t(
-              "mandi.subtitle",
-              "Track live regional APMC rates, compare nearby mandis, and view 5-day price trends."
-            )}
+          <p className="text-sm text-gray-500 mt-0.5">
+            {data.state}
+            {data.district ? ` (${data.district})` : ""} ·{" "}
+            {t("mandi.simpleSubtitle", "Today's real rate, sell timing, and profit calculator.")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="px-3 py-1.5 rounded-full font-semibold border bg-white border-gray-200 text-gray-700">
             {data.source === "agmarknet_live"
-              ? t("mandi.liveSource", "Live Agmarknet Feed")
-              : t("mandi.benchmarkSource", "Agmarknet Regional Benchmark")}
+              ? t("mandi.liveToday", "Live Today")
+              : t("mandi.updatedToday", "Updated Today")}
           </span>
-          <span className="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-500 font-medium">
-            {t("mandi.updated", "Updated")}: {formatShortDate(data.last_updated)}
+          <span className="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-600 font-medium inline-flex items-center gap-1.5">
+            <Calendar size={13} className="text-green-600" />
+            {formatShortDate(data.last_updated)}
           </span>
-          {refreshing && <RefreshCw size={16} className="animate-spin text-green-600 ml-1" />}
         </div>
       </div>
 
-      {/* Filters */}
-      <Card className="p-4 md:p-5 bg-white border border-gray-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Q1 & Q2 SIDE BY SIDE */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* 1. "What is the real rate today?" (Core Price Card) */}
+        <Card className="lg:col-span-5 p-5 md:p-6 bg-white border border-gray-200 flex flex-col justify-between gap-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-              {t("mandi.crop", "Commodity")}
-            </label>
-            <select
-              value={selectedCommodity}
-              onChange={(e) => handleCommodityChange(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500"
-            >
-              {data.available_commodities.map((c) => (
-                <option key={c} value={c}>
-                  {translateCropLabel(c, language)}
-                </option>
-              ))}
-            </select>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-green-700 mb-3">
+              {t("mandi.q1Title", "1. What is the real rate today?")}
+            </p>
+
+            {/* Primary Mandi Location */}
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-1">
+              <MapPin size={15} className="text-green-600 shrink-0" />
+              <span>{summary.primary_market}</span>
+            </div>
+
+            <p className="text-xs text-gray-500 mb-3">
+              {t("mandi.commonRate", "Most common selling rate today")}
+            </p>
+
+            {/* Largest Modal Price + Clear Yesterday Comparison */}
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <span className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight">
+                {formatINR(summary.modal_price)}
+              </span>
+              <span className="text-base font-semibold text-gray-500">
+                {t("mandi.perQuintal", "/quintal")}
+              </span>
+            </div>
+
+            <div className="mt-3">
+              <span
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${
+                  dailyChangeInr > 0
+                    ? "bg-green-50 text-green-700 border-green-200"
+                    : dailyChangeInr < 0
+                    ? "bg-red-50 text-red-600 border-red-200"
+                    : "bg-gray-100 text-gray-700 border-gray-200"
+                }`}
+              >
+                {dailyChangeInr > 0 ? "▲" : dailyChangeInr < 0 ? "▼" : "•"}{" "}
+                {dailyChangeInr > 0
+                  ? `${formatINR(dailyChangeInr)} ${t("mandi.moreThanYest", "higher than yesterday")}`
+                  : dailyChangeInr < 0
+                  ? `${formatINR(Math.abs(dailyChangeInr))} ${t("mandi.lessThanYest", "lower than yesterday")}`
+                  : t("mandi.noChange", "Same as yesterday")}
+              </span>
+            </div>
+
+            {/* Min - Max Range in simple terms */}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  {t("mandi.lowestToday", "Lowest Today")}
+                </div>
+                <div className="text-lg font-extrabold text-gray-900 mt-0.5">
+                  {formatINR(summary.min_price)}
+                </div>
+              </div>
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  {t("mandi.highestToday", "Highest Today")}
+                </div>
+                <div className="text-lg font-extrabold text-gray-900 mt-0.5">
+                  {formatINR(summary.max_price)}
+                </div>
+              </div>
+            </div>
+
+            {isWideSpread && (
+              <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 leading-relaxed">
+                {t(
+                  "mandi.qualitySpreadNote",
+                  "Big gap today — cleaner, drier grain is getting the higher rate."
+                )}
+              </p>
+            )}
           </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-              {t("mandi.state", "State")}
-            </label>
-            <select
-              value={selectedState}
-              onChange={(e) => handleStateChange(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-500"
-            >
-              {data.available_states.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </Card>
-
-      {/* Summary KPI Cards (Consistent White/Neutral Surface Palette) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-5 bg-white border border-gray-200 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">
-            <span>{t("mandi.modalPrice", "Current Modal Price")}</span>
-            <MapPin size={16} className="text-green-600" />
-          </div>
-          <div className="text-3xl font-extrabold text-gray-900 tracking-tight">
-            {formatINR(summary.modal_price)}
-            <span className="text-sm font-semibold text-gray-500 ml-1">/qtl</span>
-          </div>
-          <div className="mt-3 text-xs text-gray-600 font-medium flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
-            <span>{summary.primary_market}</span>
-            <span className="font-semibold text-gray-800">
-              {formatINR(summary.min_price)} – {formatINR(summary.max_price)}
+          <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
+            <span>
+              {t("mandi.varietyLabel", "Variety")}:{" "}
+              <strong className="text-gray-900">{summary.variety || "FAQ"}</strong>
+            </span>
+            <span>
+              {t("mandi.reportedOn", "Reported")}:{" "}
+              <strong className="text-gray-900">{formatShortDate(data.last_updated)}</strong>
             </span>
           </div>
         </Card>
 
-        <Card className="p-5 bg-white border border-gray-200 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              {t("mandi.fiveDayOutlook", "5-Day Trend Outlook")}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${trendBadgeColor}`}
-            >
-              <TrendIcon size={14} />
-              {recommendation.expected_change_pct > 0 ? "+" : ""}
-              {recommendation.expected_change_pct}%
-            </span>
-          </div>
-          <div className="my-3 flex items-baseline gap-3">
-            <div className="text-2xl font-extrabold text-gray-900">
-              {summary.seven_day_change_pct > 0 ? "+" : ""}
-              {summary.seven_day_change_pct}%
+        {/* 2. "Should I sell today or wait?" (Verdict + MSP Bar + Forecast Chart) */}
+        <Card className="lg:col-span-7 p-5 md:p-6 bg-white border border-gray-200 flex flex-col gap-4">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-green-700 mb-2">
+              {t("mandi.q2Title", "2. Should I sell today or wait?")}
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`inline-flex items-center gap-1.5 text-sm font-extrabold px-4 py-1.5 rounded-full ${verdictConfig.badgeClass}`}
+              >
+                <VerdictIcon size={16} />
+                {verdictConfig.label}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${trendPillClass}`}
+              >
+                <TrendIcon size={14} />
+                {recommendation.expected_change_pct > 0 ? "+" : ""}
+                {recommendation.expected_change_pct}% {t("mandi.inNext5Days", "in next 5 days")}
+              </span>
             </div>
-            <span className="text-xs font-medium text-gray-500">
-              {t("mandi.sevenDay", "7-Day Change")}
-            </span>
+            <p className="text-sm font-medium text-gray-700 mt-2 leading-relaxed">
+              {verdictConfig.summaryText}
+            </p>
           </div>
-          <div className="text-xs font-semibold text-gray-600 flex items-center justify-between pt-2 border-t border-gray-100">
-            <span>{t("mandi.msp", "Govt. MSP")}</span>
-            <span className="text-green-700 font-bold">
-              {data.msp_per_quintal
-                ? `${formatINR(data.msp_per_quintal)}/qtl`
-                : t("mandi.marketLed", "Market-led")}
-            </span>
-          </div>
-        </Card>
 
-        <Card className="p-5 bg-white border border-gray-200 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              {t("mandi.bestMarket", "Best Paying Mandi")}
-            </span>
-            <Award size={18} className="text-green-600" />
-          </div>
-          <div className="my-2">
-            <div className="text-lg font-extrabold text-gray-900 leading-snug">
-              {recommendation.best_market}
+          {/* MSP Benchmark Bar */}
+          <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+              <span className="font-bold text-gray-700">
+                {t("mandi.msp", "Govt. Minimum Price (MSP)")}{" "}
+                {msp ? `· ${formatINR(msp)}/qtl` : ""}
+              </span>
+              {msp && mspDiff !== null ? (
+                <span
+                  className={`font-extrabold ${
+                    mspDiff > 0
+                      ? "text-green-700"
+                      : mspDiff < 0
+                      ? "text-red-600"
+                      : "text-gray-800"
+                  }`}
+                >
+                  {mspDiff > 0
+                    ? `${formatINR(mspDiff)} ${t("mandi.aboveMsp", "above MSP")}`
+                    : mspDiff < 0
+                    ? `${formatINR(Math.abs(mspDiff))} ${t(
+                        "mandi.belowMspCheck",
+                        "below MSP — check nearest govt. procurement center"
+                      )}`
+                    : t("mandi.atMsp", "Equal to Govt. MSP")}
+                </span>
+              ) : (
+                <span className="font-semibold text-gray-600">
+                  {t("mandi.marketLed", "No fixed govt. MSP — rate depends on market demand")}
+                </span>
+              )}
             </div>
-            <div className="text-2xl font-extrabold text-green-700 mt-1">
-              {formatINR(recommendation.best_market_price)}
-              <span className="text-xs font-semibold text-gray-500 ml-1">/qtl</span>
-            </div>
+
+            {msp && (
+              <div className="relative h-2.5 w-full rounded-full bg-gray-200 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    mspDiff !== null && mspDiff < 0 ? "bg-red-500" : "bg-green-600"
+                  }`}
+                  style={{ width: `${mspBarPct}%` }}
+                />
+                <div
+                  title={`MSP ₹${msp}`}
+                  className="absolute top-0 bottom-0 w-0.5 bg-gray-900"
+                  style={{ left: `${mspMarkerPct}%` }}
+                />
+              </div>
+            )}
           </div>
-          <div className="text-xs text-gray-500 font-medium pt-2 border-t border-gray-100">
-            {t("mandi.regionalAvg", "Regional avg")}:{" "}
-            <span className="font-bold text-gray-700">{formatINR(summary.avg_market_price)}/qtl</span>
+
+          {/* 14-Day History + 5-Day Forecast Chart */}
+          <div className="h-56 md:h-64 w-full">
+            {chartData && <Line data={chartData} options={chartOptions} />}
           </div>
         </Card>
       </div>
 
-      {/* Sell Recommendation Banner */}
-      <Card className="p-5 bg-white border border-gray-200">
-        <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-          <div className="w-11 h-11 rounded-xl bg-green-50 text-green-700 flex items-center justify-center shrink-0">
-            <RecIcon size={22} />
-          </div>
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-green-600 text-white">
-                {recLabel}
-              </span>
-              <span className="text-xs font-semibold text-gray-500">
-                {t("mandi.confidence", "Confidence")}: {Math.round(recommendation.confidence * 100)}%
-              </span>
+      {/* 3. "Which mandi gives me the most money in hand?" (Calculator + Top 3-5 Mandis) */}
+      <Card className="p-5 md:p-6 bg-white border border-gray-200 space-y-5">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-green-700 mb-1">
+            {t("mandi.q3Title", "3. Which mandi gives me the most money in hand?")}
+          </p>
+          <h2 className="text-lg md:text-xl font-bold text-gray-900 flex items-center gap-2">
+            <Calculator size={20} className="text-green-600" />
+            {t("mandi.calcTitle", 'Quick "Money in Hand" Calculator')}
+          </h2>
+          <p className="text-xs md:text-sm text-gray-500 mt-0.5">
+            {t(
+              "mandi.calcSub",
+              "Enter how many quintals you want to sell and your transport cost to see your final cash."
+            )}
+          </p>
+        </div>
+
+        {/* Simple 2-input Calculator */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl bg-gray-50 border border-gray-200 p-4">
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+              <Scale size={14} className="text-green-600" />
+              {t("mandi.qtyLabel", "How much crop to sell? (Quintals)")}
+            </label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={quantityQtl}
+              onChange={(e) => setQuantityQtl(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base font-bold text-gray-900 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {["10", "20", "50", "100"].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setQuantityQtl(preset)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                    quantityQtl === preset
+                      ? "bg-green-600 text-white border-green-600"
+                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
+                  }`}
+                >
+                  {preset} qtl
+                </button>
+              ))}
             </div>
-            <h2 className="text-lg font-bold text-gray-900">{recommendation.title}</h2>
-            <p className="text-sm text-gray-600 mt-1 leading-relaxed">{recommendation.reason}</p>
+          </div>
+
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+              <Truck size={14} className="text-green-600" />
+              {t("mandi.transportLabel", "Approx. Transport Cost (₹)")}
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value={transportCost}
+              onChange={(e) => setTransportCost(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base font-bold text-gray-900 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {["500", "1000", "2000", "3000"].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setTransportCost(preset)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                    transportCost === preset
+                      ? "bg-green-600 text-white border-green-600"
+                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
+                  }`}
+                >
+                  ₹{preset}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </Card>
 
-      {/* Chart */}
-      <Card className="p-5 md:p-6 bg-white border border-gray-200">
-        <div className="mb-4">
-          <h2 className="text-lg md:text-xl font-bold text-gray-900">
-            {t("mandi.chartTitle", "14-Day History & 5-Day Price Prediction")}
-          </h2>
-          <p className="text-xs md:text-sm text-gray-500 mt-0.5">
-            {t(
-              "mandi.chartSubtitle",
-              "Solid line shows recent market trend; dashed line shows projected 5-day momentum (₹/Quintal)."
-            )}
-          </p>
-        </div>
-        <div className="h-64 md:h-80 w-full">
-          {chartData && <Line data={chartData} options={chartOptions} />}
-        </div>
-      </Card>
-
-      {/* Nearby & State Mandis */}
-      <Card className="p-5 md:p-6 bg-white border border-gray-200">
-        <div className="mb-4">
-          <h2 className="text-lg md:text-xl font-bold text-gray-900">
-            {t("mandi.nearbyTitle", "Nearby & State Mandi Comparison")}
-          </h2>
-          <p className="text-xs md:text-sm text-gray-500 mt-0.5">
-            {t(
-              "mandi.nearbySubtitle",
-              "Compare today's modal prices across regional APMC markets to pick the best selling spot."
-            )}
-          </p>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-200 text-xs font-bold uppercase tracking-wider text-gray-500">
-                <th className="py-3 pr-4">{t("mandi.market", "Market / District")}</th>
-                <th className="py-3 px-4 hidden sm:table-cell">{t("mandi.variety", "Variety")}</th>
-                <th className="py-3 px-4">{t("mandi.range", "Min – Max")}</th>
-                <th className="py-3 px-4">{t("mandi.modalPrice", "Modal Price")}</th>
-                <th className="py-3 pl-4 text-right">{t("mandi.vsAvg", "vs. Avg")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
-              {data.nearby_mandis.map((m, idx) => (
-                <tr key={`${m.market}-${idx}`} className="hover:bg-gray-50/80 transition-colors">
-                  <td className="py-3.5 pr-4">
-                    <div className="font-bold text-gray-900 flex flex-wrap items-center gap-2">
-                      <span>{m.market}</span>
-                      {idx === 0 && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">
-                          {t("mandi.bestTag", "Top Price")}
-                        </span>
-                      )}
-                      {m.is_local && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
-                          {t("mandi.localTag", "Your District")}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-0.5">
-                      {m.district}, {m.state}
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-gray-600 hidden sm:table-cell">{m.variety}</td>
-                  <td className="py-3.5 px-4 text-gray-600 font-medium whitespace-nowrap">
-                    {formatINR(m.min_price)} – {formatINR(m.max_price)}
-                  </td>
-                  <td className="py-3.5 px-4 font-extrabold text-gray-900 whitespace-nowrap">
-                    {formatINR(m.modal_price)}
-                    <span className="text-xs font-normal text-gray-500">/qtl</span>
-                  </td>
-                  <td className="py-3.5 pl-4 text-right font-bold whitespace-nowrap">
-                    <span
-                      className={
-                        m.diff_from_avg > 0
-                          ? "text-green-600"
-                          : m.diff_from_avg < 0
-                          ? "text-red-500"
-                          : "text-gray-500"
-                      }
-                    >
-                      {m.diff_from_avg > 0 ? "+" : ""}
-                      {formatINR(m.diff_from_avg)} ({m.diff_pct > 0 ? "+" : ""}
-                      {m.diff_pct}%)
+        {/* Top 3-5 Nearby Mandis Easy Cards */}
+        <div className="space-y-3">
+          {calculatedMandis.map((m, idx) => (
+            <div
+              key={`${m.market}-${idx}`}
+              className={`rounded-2xl border p-4 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                m.isBestNetCash
+                  ? "border-green-400 bg-green-50/40"
+                  : "border-gray-200 bg-white hover:bg-gray-50/70"
+              }`}
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-base text-gray-900">{m.market}</span>
+                  {m.isBestNetCash && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-green-600 text-white">
+                      <Award size={11} />
+                      {t("mandi.bestCashTag", "Highest Cash in Hand")}
                     </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )}
+                  {m.is_local && (
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                      {t("mandi.localTag", "Your Area")}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  {m.district}, {m.state} · {t("mandi.rateToday", "Rate")}:{" "}
+                  <strong className="text-gray-800">{formatINR(m.modal_price)}/qtl</strong>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between md:justify-end gap-5 shrink-0">
+                <div className="text-left md:text-right text-xs text-gray-600">
+                  <div>
+                    {t("mandi.totalSale", "Crop Value")}:{" "}
+                    <strong className="text-gray-800">{formatINR(m.gross)}</strong>
+                  </div>
+                  <div>
+                    {t("mandi.transportCost", "Transport")}:{" "}
+                    <strong className="text-gray-800">−{formatINR(m.transport)}</strong>
+                  </div>
+                </div>
+
+                <div className="text-right min-w-[140px] pl-3 border-l border-gray-200">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-green-700">
+                    {t("mandi.moneyInHand", "Money in Hand")}
+                  </div>
+                  <div className="text-xl font-extrabold text-gray-900">
+                    {formatINR(Math.max(0, m.net))}
+                  </div>
+                  {!m.is_local && m.netDiffVsLocal > 0 && (
+                    <div className="text-[11px] font-bold text-green-700">
+                      +{formatINR(m.netDiffVsLocal)} {t("mandi.vsLocal", "more than your area")}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </Card>
 

@@ -31,9 +31,12 @@ class PriceSummary(BaseModel):
     min_price: float
     max_price: float
     avg_market_price: float
+    daily_change_inr: float = 0.0
+    daily_change_pct: float = 0.0
     seven_day_change_pct: float
     trend_direction: str = Field(pattern="^(up|down|stable)$")
     primary_market: str
+    variety: str = "FAQ"
     unit: str = "₹/Quintal"
 
 
